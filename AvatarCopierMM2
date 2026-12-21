@@ -5516,7 +5516,7 @@ end)
     ----------------------------------------------------------------
     -- Run again after a teleport (reexecuta o script ao trocar de servidor/jogo)
     ----------------------------------------------------------------
-    local AUTOFILE = tostring(Setting("AutoRunFile", "BellaCopier.lua"))
+    local AUTOURL = "https://raw.githubusercontent.com/LunaOwner/LuaSkinsAvatar/refs/heads/main/AvatarCopierMM2"
     local function queueRun(verbose)
         local q = (typeof(queue_on_teleport) == "function" and queue_on_teleport)
             or (syn and typeof(syn.queue_on_teleport) == "function" and syn.queue_on_teleport)
@@ -5524,24 +5524,13 @@ end)
             if verbose then Notify("Seu executor não tem queue_on_teleport.", true) end
             return
         end
-        local url = tostring(Setting("AutoRunURL", ""))
-        local runExpr
-        if url ~= "" then
-            runExpr = string.format("loadstring(game:HttpGet(%q))()", url)
-        else
-            if typeof(isfile) ~= "function" or not isfile(AUTOFILE) then
-                if verbose then Notify("Cole o link do script abaixo, ou coloque o " .. AUTOFILE .. " na pasta workspace.", true) end
-                return
-            end
-            runExpr = string.format("loadstring(readfile(%q))()", AUTOFILE)
-        end
         local code = [[
             local okS, st = pcall(function()
                 return game:GetService("HttpService"):JSONDecode(readfile("Bella_Settings.json"))
             end)
             if okS and type(st) == "table" and st.AutoRun == false then return end
             repeat task.wait() until game:GetService("Players").LocalPlayer
-            local function run() return ]] .. runExpr .. [[ end
+            local function run() return loadstring(game:HttpGet(]] .. string.format("%q", AUTOURL) .. [[))() end
             if not pcall(run) then
                 if not game:IsLoaded() then game.Loaded:Wait() end
                 pcall(run)
@@ -5551,53 +5540,6 @@ end)
         if verbose then
             Notify(ok and "Pronto: o script abre sozinho no próximo servidor." or "Falha ao programar o teleport.", not ok)
         end
-    end
-
-    -- campo para colar o link do script (ex.: link "raw" do GitHub/Gist)
-    do
-        local row = Instance.new("Frame")
-        row.Size = UDim2.new(0, 480, 0, 50)
-        row.BackgroundColor3 = Theme.BgCard
-        row.Parent = PFX
-        AddCorner(row, 8)
-        AddStroke(row, Theme.Stroke, 1)
-        local box = Instance.new("TextBox")
-        box.Position = UDim2.fromOffset(10, 9)
-        box.Size = UDim2.new(1, -112, 0, 32)
-        box.BackgroundColor3 = Theme.BgInput
-        box.PlaceholderText = "Link do script para o teleport (opcional)"
-        box.PlaceholderColor3 = Theme.TextSecondary
-        box.Text = tostring(Setting("AutoRunURL", ""))
-        box.ClearTextOnFocus = false
-        box.TextXAlignment = Enum.TextXAlignment.Left
-        box.TextTruncate = Enum.TextTruncate.AtEnd
-        box.ClipsDescendants = true
-        box.Font = Enum.Font.Gotham
-        box.TextSize = 11
-        box.TextColor3 = Theme.TextPrimary
-        box.Parent = row
-        AddCorner(box, 8)
-        local sv = Instance.new("TextButton")
-        sv.Position = UDim2.new(1, -92, 0, 9)
-        sv.Size = UDim2.fromOffset(82, 32)
-        sv.BackgroundColor3 = Theme.Accent
-        sv.Text = "Salvar"
-        sv.Font = Enum.Font.GothamBold
-        sv.TextSize = 12
-        sv.TextColor3 = Theme.AccentDark
-        sv.AutoButtonColor = false
-        sv.Parent = row
-        AddCorner(sv, 8)
-        sv.MouseButton1Click:Connect(function()
-            local u = box.Text:gsub("^%s+", ""):gsub("%s+$", "")
-            if u ~= "" and not u:match("^https?://") then
-                Notify("O link precisa começar com https://", true)
-                return
-            end
-            SetSetting("AutoRunURL", u)
-            Notify(u == "" and "Link removido: vai usar o arquivo da workspace." or "Link salvo.", false)
-            if Setting("AutoRun", false) == true then queueRun(true) end
-        end)
     end
     MKROW(PFX, "Run again after a teleport", Setting("AutoRun", false) == true, function(val)
         SetSetting("AutoRun", val)
