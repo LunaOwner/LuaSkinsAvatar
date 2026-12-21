@@ -5552,6 +5552,109 @@ end)
     if Setting("AutoRun", false) == true then
         task.defer(queueRun, false)
     end
+
+    ----------------------------------------------------------------
+    -- Avatar Effects (efeitos oficiais do Roblox no seu personagem)
+    ----------------------------------------------------------------
+    do
+        local EFFECTS = {
+            { "Violet Vortex", 96823883858878 },
+            { "Sunring", 114883751886011 },
+            { "Rising Phoenix", 112978120593777 },
+        }
+        local sel = tonumber(Setting("EffectID", EFFECTS[1][2])) or EFFECTS[1][2]
+
+        local function playEffect(char, id)
+            local hum = char:WaitForChild("Humanoid", 10)
+            if not hum or not char:WaitForChild("HumanoidRootPart", 10) then return end
+            local old = getthreadidentity and getthreadidentity()
+            if setthreadidentity then pcall(setthreadidentity, 8) end
+            local ok, fx = pcall(function() return hum:PlayAvatarEffectAsync(id) end)
+            if old and setthreadidentity then pcall(setthreadidentity, old) end
+            if not ok or type(fx) ~= "table" then
+                Notify("Efeito indisponível neste jogo ou executor.", true)
+                return
+            end
+            task.delay(0.5, function() -- só o estouro inicial
+                for _, v in ipairs(fx) do
+                    pcall(function()
+                        for _, d in ipairs(v:GetDescendants()) do
+                            if d:IsA("ParticleEmitter") then d.Enabled = false end
+                        end
+                    end)
+                end
+            end)
+            task.delay(3, function()
+                for _, v in ipairs(fx) do pcall(function() v:Destroy() end) end
+            end)
+        end
+
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(0, 480, 0, 96)
+        row.BackgroundColor3 = Theme.BgCard
+        row.Parent = PFX
+        AddCorner(row, 8)
+        AddStroke(row, Theme.Stroke, 1)
+        local title = Instance.new("TextLabel")
+        title.BackgroundTransparency = 1
+        title.Position = UDim2.fromOffset(14, 6)
+        title.Size = UDim2.new(1, -28, 0, 18)
+        title.Text = "Avatar Effects"
+        title.Font = Enum.Font.GothamMedium
+        title.TextSize = 13
+        title.TextColor3 = Theme.TextPrimary
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Parent = row
+
+        local chips = {}
+        local function paint()
+            for id, b in pairs(chips) do
+                local on = id == sel
+                b.BackgroundColor3 = on and Theme.Accent or Theme.BgCardElevated
+                b.TextColor3 = on and Theme.AccentDark or Theme.TextPrimary
+            end
+        end
+        for i, e in ipairs(EFFECTS) do
+            local b = Instance.new("TextButton")
+            b.Position = UDim2.fromOffset(10 + (i - 1) * 148, 30)
+            b.Size = UDim2.fromOffset(140, 28)
+            b.Text = e[1]
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 11
+            b.AutoButtonColor = false
+            b.Parent = row
+            AddCorner(b, 8)
+            chips[e[2]] = b
+            b.MouseButton1Click:Connect(function()
+                sel = e[2]
+                SetSetting("EffectID", sel)
+                paint()
+            end)
+        end
+        paint()
+        local pb = Instance.new("TextButton")
+        pb.Position = UDim2.fromOffset(10, 62)
+        pb.Size = UDim2.fromOffset(140, 28)
+        pb.BackgroundColor3 = Theme.Accent
+        pb.Text = "Tocar efeito"
+        pb.Font = Enum.Font.GothamBold
+        pb.TextSize = 12
+        pb.TextColor3 = Theme.AccentDark
+        pb.AutoButtonColor = false
+        pb.Parent = row
+        AddCorner(pb, 8)
+        pb.MouseButton1Click:Connect(function()
+            local c = LocalPlayer.Character
+            if c then task.spawn(playEffect, c, sel) end
+        end)
+
+        MKROW(PFX, "Play effect on respawn", Setting("EffectRespawn", false) == true, function(val)
+            SetSetting("EffectRespawn", val)
+        end)
+        LocalPlayer.CharacterAdded:Connect(function(c)
+            if Setting("EffectRespawn", false) == true then task.spawn(playEffect, c, sel) end
+        end)
+    end
 end)(PageFX, CreateToggleRow)
 
 -- aplica o visual salvo do menu (brilho e vidro)
