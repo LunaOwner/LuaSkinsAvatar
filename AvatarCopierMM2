@@ -5768,6 +5768,1026 @@ end)
         LocalPlayer.CharacterAdded:Connect(function(c)
             if Setting("EffectRespawn", false) == true then task.spawn(playEffect, c, sel) end
         end)
+
+        ;(function(PFX, MKROW, Setting, SetSetting, Notify, Theme, AddCorner, AddStroke)
+        -- FAKE BUYER (visual): saldo de Robux, compra falsa e desconto Plus, só na sua tela
+        local CoreGui = game:GetService("CoreGui")
+        local GuiService = game:GetService("GuiService")
+        local LocalizationService = game:GetService("LocalizationService")
+        local MarketplaceService = game:GetService("MarketplaceService")
+        local RunService = game:GetService("RunService")
+        local TweenService = game:GetService("TweenService")
+        local ICON_FONT = "rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json"
+        local ROBUX_ICON = '<font family="' .. ICON_FONT .. '" weight="400">robux</font>'
+        local IFONT = "Font { Family = " .. ICON_FONT .. ", Weight = Regular, Style = Normal }"
+        local ROBUX_GLYPH = utf8.char(0xE002)
+        local NBSP = utf8.char(0x00A0)
+        local NARROW_NBSP = utf8.char(0x202F)
+        local function Q(s) return '"' .. s .. '"' end
+        local function Nd(C, Nm, T, P, K) return {C = C, N = Nm, T = T, P = P or {}, K = K or {}} end
+        local P0 = "{0, 0}, {0, 0}"
+        local ICOLOR = "0.968627, 0.968627, 0.972549"
+        local ACC = "data-testid=--foundation-accordion--item-discount"
+        local function amountRow(order, text, label, tag)
+            return Nd("Frame", order[1], {"align-y-top", "auto-y", "gui-object-defaults", "padding-x-xsmall", "row", "size-full-0"}, {LayoutOrder = order[2]}, {
+                Nd("TextLabel", "Amount", {"auto-y", "content-emphasis", "gui-object-defaults", "text-align-x-right", tag, "text-color-defaults", "text-defaults", "text-size-defaults"}, {LayoutOrder = "2", RichText = "true", Size = "{0.200000003, 0}, {0, 0}", Text = Q(text)}),
+                Nd("TextLabel", "Label", {"auto-y", "content-emphasis", "gui-object-defaults", "text-align-x-left", tag, "text-color-defaults", "text-defaults", "text-size-defaults", "text-wrap"}, {LayoutOrder = "1", RichText = "true", Size = "{0.800000012, 0}, {0, 0}", Text = Q(label)}),
+            })
+        end
+        local PIECES = {
+            Summary = Nd("Frame", "DiscountSummary", {"auto-y", "gui-object-defaults", "padding-xxsmall", "size-full-0"}, {LayoutOrder = "2"}, {
+                Nd("Frame", "Discount", {"auto-y", "gui-object-defaults", "padding-x-small", "radius-medium", "size-full-0", "stroke-default"}, {}, {
+                    Nd("Frame", "AccordionContent", {"auto-y", "col", "data-testid=--foundation-accordion", "flex-y-evenly", "gui-object-defaults", "size-full-0"}, {}, {
+                        Nd("Frame", "SavingsItem", {"align-x-center", "auto-y", "col", ACC, "flex-y-between", "gui-object-defaults", "radius-medium", "size-full-0"}, {LayoutOrder = "1"}, {
+                            Nd("ImageButton", "Header", {"align-y-center", ACC .. "--header", "flex-x-between", "gap-small", "gui-object-defaults", "row", "size-full-800"}, {LayoutOrder = "1"}, {
+                                Nd("Frame", "CollapseIcon", {"auto-xy", ACC .. "--collapse-icon-container", "gui-object-defaults"}, {LayoutOrder = "3", Size = P0}, {
+                                    Nd("TextLabel", "Icon", {ACC .. "--collapse-icon", "gui-object-defaults", "text-color-defaults", "text-defaults", "text-size-defaults", "x-default-text-size"}, {FontFace = IFONT, Size = "{0, 16}, {0, 16}", Text = Q("chevron-large-down"), TextColor3 = ICOLOR, TextSize = "16"}),
+                                }),
+                                Nd("TextLabel", "Icon", {ACC .. "--leading-icon", "gui-object-defaults", "text-color-defaults", "text-defaults", "text-size-defaults", "x-default-text-size"}, {FontFace = IFONT, LayoutOrder = "1", Size = "{0, 16}, {0, 16}", Text = Q("roblox-plus"), TextColor3 = ICOLOR, TextSize = "16"}),
+                                Nd("TextLabel", "Title", {"auto-y", "content-emphasis", ACC .. "--title", "grow", "gui-object-defaults", "text-align-x-left", "text-color-defaults", "text-defaults", "text-size-defaults", "text-title-small", "text-truncate-end"}, {LayoutOrder = "2", Size = P0, Text = Q("Save {U+E002} 5 with Plus")}),
+                            }),
+                        }),
+                    }),
+                }),
+            }),
+            Breakdown = Nd("Frame", "Content", {"col", ACC .. "--content", "gui-object-defaults"}, {ClipsDescendants = "true", LayoutOrder = "2", Size = "{1, 0}, {0, 101}"}, {
+                Nd("Frame", "AnimatedContainer", {"auto-y", ACC .. "--animated-content", "gui-object-defaults", "padding-bottom-large", "padding-top-xsmall", "size-full-0"}, {}, {
+                    Nd("UIFlexItem", "FlexItem", {ACC .. "--animated-content--flex-item"}),
+                    Nd("Frame", "1", {"auto-y", "col", "gap-xsmall", "gui-object-defaults", "size-full-0"}, {}, {
+                        Nd("Frame", "BreakdownDivider", {"auto-y", "col", "data-testid=--foundation-divider", "gui-object-defaults", "size-full-0"}, {LayoutOrder = "2"}, {
+                            Nd("Frame", "DividerStroke", {"gui-object-defaults", "x-default-transparency"}, {BackgroundColor3 = "0.815686, 0.85098, 0.984314", BackgroundTransparency = "0.8799999952316284", Size = "{1, 0}, {0, 1}"}),
+                        }),
+                        Nd("Frame", "BreakdownSection", {"auto-y", "col", "gap-xsmall", "gui-object-defaults", "padding-y-xsmall", "size-full-0"}, {LayoutOrder = "1"}, {
+                            amountRow({"SubtotalRow", "1"}, ROBUX_ICON .. " 55", "Subtotal", "text-body-small"),
+                            amountRow({"DiscountRow_1", "2"}, "- " .. ROBUX_ICON .. " 5", "Plus benefit (10% off eligible items)", "text-body-small"),
+                        }),
+                        Nd("Frame", "TotalRow", {"align-y-center", "auto-y", "gui-object-defaults", "padding-top-small", "padding-x-xsmall", "row", "size-full-0"}, {LayoutOrder = "3"}, {
+                            Nd("TextLabel", "Amount", {"auto-y", "content-emphasis", "gui-object-defaults", "text-align-x-right", "text-caption-medium", "text-color-defaults", "text-defaults", "text-size-defaults"}, {LayoutOrder = "2", RichText = "true", Size = "{0.200000003, 0}, {0, 0}", Text = Q(ROBUX_ICON .. " 50")}),
+                            Nd("TextLabel", "Label", {"auto-y", "content-emphasis", "gui-object-defaults", "text-align-x-left", "text-caption-medium", "text-color-defaults", "text-defaults", "text-size-defaults", "text-wrap"}, {LayoutOrder = "1", RichText = "true", Size = "{0.800000012, 0}, {0, 0}", Text = Q("Total")}),
+                        }),
+                    }),
+                }),
+            }),
+            OriginalPrice = Nd("TextLabel", "OriginalPrice", {"auto-xy", "content-default", "gui-object-defaults", "text-align-x-left", "text-body-small", "text-color-defaults", "text-defaults", "text-size-defaults", "text-wrap"}, {LayoutOrder = "2", RichText = "true", Size = P0, Text = Q("<s>" .. ROBUX_ICON .. " 55</s>")}),
+            Column = Nd("Frame", "Details", {"align-x-center", "align-y-top", "auto-y", "col", "gap-medium", "gui-object-defaults", "size-full-0"}),
+            DoneTitle = Nd("TextLabel", "Title", {"auto-xy", "content-default", "gui-object-defaults", "text-align-x-left", "text-color-defaults", "text-defaults", "text-heading-small", "text-size-defaults"}, {Size = P0, Text = Q("Purchase completed")}),
+            DoneBody = Nd("Frame", "Body", {"align-x-center", "align-y-center", "auto-y", "col", "gap-large", "gui-object-defaults", "padding-top-small", "size-full-0"}, {LayoutOrder = "1"}, {
+                Nd("TextLabel", "Icon", {"data-testid=--foundation-icon", "gui-object-defaults", "text-color-defaults", "text-defaults", "text-size-defaults", "x-default-text-size"}, {FontFace = IFONT, Size = "{0, 48}, {0, 48}", Text = Q("circle-check"), TextColor3 = "0.835294, 0.843137, 0.866667", TextSize = "48"}),
+                Nd("TextLabel", "Message", {"auto-xy", "content-default", "gui-object-defaults", "text-align-x-left", "text-body", "text-body-medium", "text-color-defaults", "text-defaults", "text-size-defaults", "text-wrap"}, {Size = P0, Text = Q("You have successfully bought Green Balloon.")}),
+            }),
+        }
+        local TEXTS = {"BuyItem", "Buy", "PlusSave", "Subtotal", "PlusBenefit", "Total", "Done", "DoneMessage", "OK"}
+        local STRINGS = {
+            en = {BuyItem = "Buy item", Buy = "Buy", PlusSave = "Save {robux} with Plus", Subtotal = "Subtotal", PlusBenefit = "Plus benefit ({percent}% off eligible items)", Total = "Total", Done = "Purchase completed", DoneMessage = "You have successfully bought {item}.", OK = "OK"},
+            pt = {BuyItem = "Comprar item", Buy = "Comprar", PlusSave = "Economize {robux} com o Plus", Subtotal = "Subtotal", PlusBenefit = "Benefício Plus ({percent}% de desconto em itens elegíveis)", Total = "Total", Done = "Compra concluída", DoneMessage = "Você conseguiu comprar {item}.", OK = "OK"},
+            es = {BuyItem = "Comprar artículo", Buy = "Comprar", PlusSave = "Ahorra {robux} con Plus", Subtotal = "Subtotal", PlusBenefit = "Beneficio de Plus ({percent} % de descuento en artículos aptos)", Total = "Total", Done = "Compra completada", DoneMessage = "Has comprado {item} correctamente.", OK = "Aceptar"},
+        }
+        local GROUPING = {en = ",", ja = ",", ko = ",", ["zh-cn"] = ",", ["zh-tw"] = ",", th = ",", ms = ",", fil = ",", hi = ",", he = ",", ar = ",",
+            pt = ".", es = ".", de = ".", it = ".", nl = ".", tr = ".", id = ".", vi = ".", ro = ".", el = ".", da = ".",
+            fr = NBSP, ru = NBSP, uk = NBSP, pl = NBSP, cs = NBSP, sk = NBSP, hu = NBSP, bg = NBSP, sv = NBSP, nb = NBSP, fi = NBSP}
+        local ROBLOX_SOURCES = {
+            BuyItem = {"^buy item$"}, Buy = {"^buy$"}, PlusSave = {"^save .+ with .*plus$"}, Subtotal = {"^subtotal$"},
+            PlusBenefit = {"^plus benefit"}, Total = {"^total$"}, Done = {"^purchase complete"},
+            DoneMessage = {"^you have successfully bought ", "^you successfully bought "}, OK = {"^ok$"},
+        }
+        local PLACEHOLDER = {PlusSave = "{robux}", DoneMessage = "{item}", PlusBenefit = "{percent}"}
+
+        local function languageOf(localeId)
+            local id = string.lower(tostring(localeId or "")):gsub("_", "-")
+            if STRINGS[id] or GROUPING[id] then return id end
+            local lang, region = id:match("^(%a+)%-?(.*)$")
+            if not lang then return "en" end
+            if lang == "zh" then
+                if region:find("tw") or region:find("hk") or region:find("mo") or region:find("hant") then return "zh-tw" end
+                return "zh-cn"
+            end
+            local aliases = {no = "nb", nn = "nb", tl = "fil", iw = "he", ["in"] = "id"}
+            return aliases[lang] or lang
+        end
+        local function fill(template, values, first)
+            local used = false
+            local result = template:gsub("{(%w+)}", function(name)
+                if values[name] ~= nil then used = true return values[name] end
+                return nil
+            end)
+            if not used and first then
+                local at = result:find("%s", 1, true)
+                if at then result = result:sub(1, at - 1) .. first .. result:sub(at + 2) end
+            end
+            return result
+        end
+        local SEPARATORS = {".", ",", "'", " ", NBSP, NARROW_NBSP}
+        local function masked(text)
+            return (text:gsub("<[^>]*>", function(tag) return string.rep("\1", #tag) end))
+        end
+        local function numberSpan(text, init)
+            local first, last = text:find("%d+", init or 1)
+            if not first then return nil end
+            while true do
+                local extended = false
+                for _, separator in ipairs(SEPARATORS) do
+                    if text:sub(last + 1, last + #separator) == separator then
+                        local _, digitsEnd = text:find("^%d+", last + #separator + 1)
+                        if digitsEnd then last = digitsEnd extended = true break end
+                    end
+                end
+                if not extended then break end
+            end
+            return first, last
+        end
+        local function numberOf(text)
+            local view = masked(text)
+            local first, last = numberSpan(view)
+            if not first then return nil end
+            return tonumber((view:sub(first, last):gsub("%D", "")))
+        end
+        local function separatorIn(text)
+            local view = masked(text)
+            local first, last = numberSpan(view)
+            if not first then return nil end
+            return view:sub(first, last):match("^%d+(%D+)%d")
+        end
+        local function swapPercent(text, replacement)
+            for _, pattern in ipairs({"()%d+()%s?%%", "()%d+()" .. NBSP .. "%%", "()%d+()" .. NARROW_NBSP .. "%%", "%%()%d+()"}) do
+                local first, after = text:match(pattern)
+                if first then return text:sub(1, first - 1) .. replacement .. text:sub(after) end
+            end
+            return nil
+        end
+        local function savingsTemplate(text)
+            local view = masked(text)
+            local glyphStart, glyphEnd = view:find(ROBUX_GLYPH, 1, true)
+            local first, last = numberSpan(view, glyphEnd and glyphEnd + 1 or 1)
+            if not first then return nil end
+            local function blank(piece) return piece:gsub(NBSP, " "):gsub(NARROW_NBSP, " "):match("^%s*$") ~= nil end
+            if glyphStart and blank(view:sub(glyphEnd + 1, first - 1)) then
+                first = glyphStart
+            else
+                local afterStart, afterEnd = view:find(ROBUX_GLYPH, last + 1, true)
+                if afterStart and blank(view:sub(last + 1, afterStart - 1)) then last = afterEnd end
+            end
+            return text:sub(1, first - 1) .. "{robux}" .. text:sub(last + 1)
+        end
+        local function fromRoblox(key, text)
+            if type(text) ~= "string" or text == "" then return nil end
+            local holder = PLACEHOLDER[key]
+            if not holder then return not text:find("{[%w_]+}") and text or nil end
+            local previous
+            repeat
+                previous = text
+                text = text:gsub("{[%w_]+}[%s" .. NBSP .. "]*{[%w_]+}", "{_}", 1)
+            until text == previous
+            local result, count = text:gsub("{[%w_]+}", holder)
+            if count == 1 then return result end
+            if count == 0 and key == "PlusBenefit" then return swapPercent(text, holder) end
+            return nil
+        end
+
+        local defaults = {}
+        local function defaultOf(class)
+            if defaults[class] == nil then
+                local ok, item = pcall(Instance.new, class)
+                defaults[class] = ok and item or false
+            end
+            return defaults[class]
+        end
+        local function plainText(text)
+            local inner = text:match('^"(.*)"$') or text
+            inner = inner:gsub("{U%+(%x+)}", function(hex) return utf8.char(tonumber(hex, 16)) end)
+            return (inner:gsub("\\n", "\n"))
+        end
+        local function parseValue(kind, text)
+            if kind == "string" then return plainText(text) end
+            if kind == "boolean" then return text == "true" end
+            if kind == "number" then return tonumber(text) end
+            if kind == "EnumItem" then
+                local enum, name = text:match("^Enum%.([%w_]+)%.([%w_]+)$")
+                return enum and Enum[enum][name] or nil
+            end
+            if kind == "Font" then
+                local family = text:match("Family = ([^,]+),")
+                local weight = text:match("Weight = (%w+)")
+                local style = text:match("Style = (%w+)")
+                return family and Font.new(family, Enum.FontWeight[weight], Enum.FontStyle[style]) or nil
+            end
+            local numbers = {}
+            for number in text:gmatch("[%-%d%.e]+") do table.insert(numbers, tonumber(number)) end
+            if kind == "UDim2" then return UDim2.new(numbers[1], numbers[2], numbers[3], numbers[4]) end
+            if kind == "UDim" then return UDim.new(numbers[1], numbers[2]) end
+            if kind == "Vector2" then return Vector2.new(numbers[1], numbers[2]) end
+            if kind == "Color3" then return Color3.new(numbers[1], numbers[2], numbers[3]) end
+            return nil
+        end
+        local CONTENT = {Text = true, RichText = true, LayoutOrder = true, Visible = true, Image = true}
+        local function hasTag(node, prefix)
+            for _, tag in ipairs(node.T) do
+                if tag:sub(1, #prefix) == prefix then return true end
+            end
+            return false
+        end
+        local function shouldWrite(node, fresh, property, text)
+            if CONTENT[property] then return true end
+            if property == "Transparency" then return false end
+            if property == "FontFace" then return text:find("BuilderIcons", 1, true) ~= nil end
+            if property == "Size" then return not hasTag(node, "size-") end
+            if property == "AutomaticSize" then return not hasTag(node, "auto-") end
+            if property == "ClipsDescendants" then return not hasTag(node, "clip") end
+            if property == "TextSize" or property == "TextColor3" then return hasTag(node, "x-default-text-size") end
+            if property == "BackgroundColor3" or property == "BackgroundTransparency" then return hasTag(node, "x-default-transparency") end
+            return not fresh:IsA("GuiObject")
+        end
+        local function build(node)
+            local ok, item = pcall(Instance.new, node.C)
+            if not ok then return nil end
+            item.Name = node.N
+            local fresh = defaultOf(node.C)
+            for property, text in pairs(node.P) do
+                if fresh and shouldWrite(node, fresh, property, text) then pcall(function()
+                    local current = fresh[property]
+                    local kind = typeof(current)
+                    local same = (kind == "string" and plainText(text) == current) or (kind ~= "string" and tostring(current) == text)
+                    if not same then
+                        local value = parseValue(kind, text)
+                        if value ~= nil then item[property] = value end
+                    end
+                end) end
+            end
+            for _, tag in ipairs(node.T) do pcall(function() item:AddTag(tag) end) end
+            for _, childNode in ipairs(node.K) do
+                local child = build(childNode)
+                if child then child.Parent = item end
+            end
+            return item
+        end
+
+        local environment = type(getgenv) == "function" and getgenv() or _G
+        local settings = {
+            On = Setting("FB_On", false) == true,
+            Robux = math.max(0, math.floor(tonumber(Setting("FB_Robux", 15041)) or 15041)),
+            Charge = Setting("FB_Charge", true) == true,
+            Plus = Setting("FB_Plus", false) == true,
+            Discount = math.clamp(math.floor(tonumber(Setting("FB_Discount", 10)) or 10), 1, 90),
+            Done = Setting("FB_Done", true) == true,
+        }
+        local function robloxLocale()
+            local ok, id = pcall(function() return LocalizationService.RobloxLocaleId end)
+            if ok and type(id) == "string" and id ~= "" then return id end
+            ok, id = pcall(function() return LocalizationService.SystemLocaleId end)
+            if ok and type(id) == "string" and id ~= "" then return id end
+            return "en-us"
+        end
+        local function language()
+            local id = string.lower(robloxLocale())
+            return {Id = id, Code = languageOf(id)}
+        end
+        local learned = {}
+        local function learnedFor(code)
+            if not learned[code] then
+                learned[code] = {}
+                for _, key in ipairs(TEXTS) do
+                    local value = Setting("FB_L." .. code .. "." .. key, "")
+                    if type(value) == "string" and value ~= "" then learned[code][key] = value end
+                end
+                local g = Setting("FB_L." .. code .. ".Grouping", "")
+                if type(g) == "string" and g ~= "" then learned[code].Grouping = g end
+            end
+            return learned[code]
+        end
+        local function learn(key, value)
+            if type(value) ~= "string" or value == "" or #value > 200 then return end
+            local code = language().Code
+            local store = learnedFor(code)
+            if store[key] == value then return end
+            store[key] = value
+            SetSetting("FB_L." .. code .. "." .. key, value)
+        end
+        local robloxCandidates
+        local function candidates()
+            if robloxCandidates then return robloxCandidates end
+            robloxCandidates = {}
+            if type(environment.BellaFBTables) == "table" then
+                robloxCandidates = environment.BellaFBTables
+                return robloxCandidates
+            end
+            pcall(function()
+                for _, translationTable in ipairs(LocalizationService:GetCorescriptLocalizations()) do
+                    local ok, entries = pcall(function() return translationTable:GetEntries() end)
+                    if ok and type(entries) == "table" then
+                        for _, entry in ipairs(entries) do
+                            local source = type(entry.Source) == "string" and string.lower(entry.Source) or ""
+                            for key, patterns in pairs(ROBLOX_SOURCES) do
+                                for _, pattern in ipairs(patterns) do
+                                    if source:match(pattern) then
+                                        robloxCandidates[key] = robloxCandidates[key] or {}
+                                        table.insert(robloxCandidates[key], entry)
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+            environment.BellaFBTables = robloxCandidates
+            return robloxCandidates
+        end
+        local translated = {}
+        local function robloxTranslation(key, lang)
+            translated[lang.Code] = translated[lang.Code] or {}
+            local cache = translated[lang.Code]
+            if cache[key] ~= nil then return cache[key] or nil end
+            cache[key] = false
+            local best, bestScore = nil, -1
+            for _, entry in ipairs(candidates()[key] or {}) do
+                local value
+                for locale, text in pairs(type(entry.Values) == "table" and entry.Values or {}) do
+                    local id = string.lower(tostring(locale))
+                    if id == lang.Id then value = text break end
+                    if not value and languageOf(id) == lang.Code then value = text end
+                end
+                if lang.Code == "en" and not value then value = entry.Source end
+                local converted = fromRoblox(key, value)
+                if converted then
+                    local name = string.lower(tostring(entry.Key or ""))
+                    local score = 0
+                    for _, word in ipairs({"purchase", "checkout", "plus", "robux", "item"}) do
+                        if name:find(word, 1, true) then score = score + 1 end
+                    end
+                    if score > bestScore then best, bestScore = converted, score end
+                end
+            end
+            if best then cache[key] = best end
+            return best
+        end
+        local function say(key)
+            local lang = language()
+            local fromWindow = learnedFor(lang.Code)[key]
+            if fromWindow then return fromWindow end
+            local fromTables = robloxTranslation(key, lang)
+            if fromTables then return fromTables end
+            local builtIn = STRINGS[lang.Code] or STRINGS.en
+            return builtIn[key] or STRINGS.en[key]
+        end
+        local function grouping()
+            local lang = language()
+            return learnedFor(lang.Code).Grouping or GROUPING[lang.Code] or ","
+        end
+        local function learnGrouping(text)
+            local separator = text and separatorIn(text)
+            if separator and #separator <= 3 then learn("Grouping", separator) end
+        end
+        local function withSeparator(value)
+            local separator = grouping()
+            local digits = tostring(math.floor(value))
+            if separator == "" or #digits <= 3 then return digits end
+            local head = (#digits - 1) % 3 + 1
+            local result = digits:sub(1, head)
+            for index = head + 1, #digits, 3 do result = result .. separator .. digits:sub(index, index + 2) end
+            return result
+        end
+        local function swapNumber(text, value)
+            local first, last = numberSpan(masked(text))
+            if not first then return nil end
+            return text:sub(1, first - 1) .. withSeparator(value) .. text:sub(last + 1)
+        end
+        local function robux(value) return ROBUX_ICON .. " " .. withSeparator(value) end
+        local function plusPrice(price) return math.floor(price * (1 - settings.Discount / 100) + 0.5) end
+
+        local template = {}
+        environment.BellaFBPieces = environment.BellaFBPieces or {}
+        local saved = environment.BellaFBPieces
+        local copied = {}
+        for key, item in pairs(saved) do
+            local ok, clone = pcall(function() return item:Clone() end)
+            if ok and clone then template[key] = clone copied[key] = true end
+        end
+        local function piece(key)
+            if not template[key] then template[key] = build(PIECES[key]) end
+            return template[key]
+        end
+        local function weak() return setmetatable({}, {__mode = "k"}) end
+        local state
+        local function freshState()
+            return {Connections = {}, Created = {}, Moved = {}, Disabled = {},
+                Written = weak(), Original = weak(), Visible = weak(), Interactable = weak(), Watched = weak(),
+                Buttons = weak(), Completed = weak(), Refreshing = weak(), Ours = weak(), Wrappers = weak()}
+        end
+        state = freshState()
+        local lastItemName
+
+        local function robloxText(label)
+            local current = label.Text
+            if state.Written[label] ~= current then state.Original[label] = current end
+            return state.Original[label] or current
+        end
+        local function setText(label, text, rich)
+            if rich and not label.RichText then label.RichText = true end
+            if label.Text ~= text then state.Written[label] = text label.Text = text end
+        end
+        local function setVisible(item, visible)
+            if item.Visible ~= visible then
+                if state.Visible[item] == nil then state.Visible[item] = item.Visible end
+                item.Visible = visible
+            end
+        end
+        local function setInteractable(item, value)
+            pcall(function()
+                if item.Interactable ~= value then
+                    if state.Interactable[item] == nil then state.Interactable[item] = item.Interactable end
+                    item.Interactable = value
+                end
+            end)
+        end
+        local function isOurs(item)
+            for root in pairs(state.Ours) do
+                if item == root or item:IsDescendantOf(root) then return true end
+            end
+            return false
+        end
+        local function place(item, parent, order, wrapper)
+            if order then item.LayoutOrder = order end
+            if wrapper then state.Wrappers[item] = true else state.Ours[item] = true end
+            item.Parent = parent
+            table.insert(state.Created, item)
+            return item
+        end
+        local function oursIn(parent, name)
+            for _, child in ipairs(parent:GetChildren()) do
+                if child.Name == name and (state.Ours[child] or state.Wrappers[child]) then return child end
+            end
+            return nil
+        end
+        local function buttonLabel(button)
+            for _, item in ipairs(button:GetDescendants()) do
+                if item:IsA("TextLabel") and item:HasTag("data-testid=--foundation-button--text") then return item end
+            end
+            return button:FindFirstChildWhichIsA("TextLabel")
+        end
+        local function labelIn(root, rowName, labelName)
+            for _, item in ipairs(root:GetDescendants()) do
+                if item.Name == labelName and item:IsA("TextLabel") and (not rowName or item:FindFirstAncestor(rowName)) then return item end
+            end
+            return nil
+        end
+        local WANTED = {RobuxPrice = true, RobuxAmount = true, ModalHeader = true, ItemCost = true, OriginalPrice = true,
+            ItemName = true, DiscountSummary = true, UpsellSuggestions = true, DisclosureTerms = true,
+            BlackbirdUpsellBanner = true, BuyButton = true, BuyAndPlusRow = true, CloseAffordance = true,
+            SheetContentContainer = true, ProductDetailsContainer = true}
+        local function indexOf(sheet)
+            local found = {}
+            for _, item in ipairs(sheet:GetDescendants()) do
+                if WANTED[item.Name] and not isOurs(item) then
+                    found[item.Name] = found[item.Name] or {}
+                    table.insert(found[item.Name], item)
+                end
+            end
+            return function(name, inside)
+                for _, item in ipairs(found[name] or {}) do
+                    if not inside or item:FindFirstAncestor(inside) then return item end
+                end
+                return nil
+            end
+        end
+        local refresh
+        local function watch(item, property, sheet)
+            state.Watched[item] = state.Watched[item] or {}
+            if state.Watched[item][property] then return end
+            state.Watched[item][property] = true
+            pcall(function()
+                table.insert(state.Connections, item:GetPropertyChangedSignal(property):Connect(function()
+                    if settings.On and sheet.Parent then refresh(sheet) end
+                end))
+            end)
+        end
+        local function copy(item)
+            local ok, clone = pcall(function() return item:Clone() end)
+            return ok and clone or nil
+        end
+        local function learnBreakdown(content)
+            local subtotal = labelIn(content, "SubtotalRow", "Label")
+            local benefit = labelIn(content, "DiscountRow_1", "Label")
+            local total = labelIn(content, "TotalRow", "Label")
+            if subtotal then learn("Subtotal", subtotal.Text) end
+            if benefit then learn("PlusBenefit", swapPercent(benefit.Text, "{percent}")) end
+            if total then learn("Total", total.Text) end
+        end
+        local function learnPieces(find)
+            local summary = find("DiscountSummary", "ProductDetailsContainer")
+            local oldPrice = find("OriginalPrice", "ProductDetailsContainer")
+            if summary then
+                local title = labelIn(summary, "Header", "Title")
+                if title then learn("PlusSave", savingsTemplate(title.Text)) end
+                for _, item in ipairs(summary:GetDescendants()) do
+                    if item.Name == "Content" and item.Parent and item.Parent.Name == "SavingsItem" and #item:GetChildren() > 0 then
+                        learnBreakdown(item)
+                        break
+                    end
+                end
+            end
+            if summary and not copied.Summary then
+                local clone = copy(summary)
+                if clone then
+                    for _, item in ipairs(clone:GetDescendants()) do
+                        if item.Name == "Content" and item.Parent and item.Parent.Name == "SavingsItem" then item:Destroy() end
+                        if item.Name == "Icon" and item.Parent and item.Parent.Name == "CollapseIcon" then item.Rotation = 0 end
+                    end
+                    template.Summary = clone
+                    saved.Summary = clone:Clone()
+                    copied.Summary = true
+                end
+            end
+            if summary and not copied.Breakdown then
+                for _, item in ipairs(summary:GetDescendants()) do
+                    if item.Name == "Content" and item.Parent and item.Parent.Name == "SavingsItem" and #item:GetChildren() > 0 then
+                        local clone = copy(item)
+                        if clone then template.Breakdown = clone saved.Breakdown = clone:Clone() copied.Breakdown = true end
+                        break
+                    end
+                end
+            end
+            if oldPrice and not copied.OriginalPrice then
+                local clone = copy(oldPrice)
+                if clone then template.OriginalPrice = clone saved.OriginalPrice = clone:Clone() copied.OriginalPrice = true end
+            end
+        end
+        local function learnCompleted(sheet)
+            local check
+            for _, item in ipairs(sheet:GetDescendants()) do
+                if item:IsA("TextLabel") and item.Text == "circle-check" and not isOurs(item) then check = item break end
+            end
+            if not check or not check.Parent then return end
+            local body = check.Parent
+            local message = body:FindFirstChild("Message")
+            if message and message:IsA("TextLabel") and lastItemName and lastItemName ~= "" then
+                local first, last = message.Text:find(lastItemName, 1, true)
+                if first then learn("DoneMessage", message.Text:sub(1, first - 1) .. "{item}" .. message.Text:sub(last + 1)) end
+            end
+            local title, button
+            for _, item in ipairs(sheet:GetDescendants()) do
+                if item:IsA("TextLabel") and not isOurs(item) and not item:IsDescendantOf(body) then
+                    if not title and item.Name == "Title" then title = item end
+                    if not button and item:HasTag("data-testid=--foundation-button--text") then button = item end
+                end
+            end
+            if title then learn("Done", title.Text) end
+            if button then learn("OK", button.Text) end
+        end
+        local TAP_SIGNALS = {"Activated", "MouseButton1Click", "MouseButton1Up", "TouchTap"}
+        local function silenceRoblox(button, mine)
+            if type(getconnections) ~= "function" then return 0 end
+            local count = 0
+            for _, signalName in ipairs(TAP_SIGNALS) do
+                local ok, list = pcall(function() return getconnections(button[signalName]) end)
+                if ok and type(list) == "table" then
+                    for _, connection in ipairs(list) do
+                        local isMine = false
+                        pcall(function() isMine = connection.Function == mine end)
+                        if not isMine then
+                            local enabled = true
+                            pcall(function() enabled = connection.Enabled ~= false end)
+                            if enabled and pcall(function() connection:Disable() end) then
+                                table.insert(state.Disabled, connection)
+                                count = count + 1
+                            elseif not enabled then
+                                count = count + 1
+                            end
+                        end
+                    end
+                end
+            end
+            return count
+        end
+        local function closeSheet(sheet)
+            local close = indexOf(sheet)("CloseAffordance", "Header")
+            if not close then return end
+            if type(getconnections) == "function" then
+                local ok, list = pcall(function() return getconnections(close.Activated) end)
+                if ok and type(list) == "table" and #list > 0 then
+                    for _, connection in ipairs(list) do pcall(function() connection:Fire() end) end
+                    return
+                end
+            end
+            if type(firesignal) == "function" and pcall(firesignal, close.Activated) then return end
+            pcall(function()
+                local input = game:GetService("VirtualInputManager")
+                local point = close.AbsolutePosition + close.AbsoluteSize / 2 + GuiService:GetGuiInset()
+                input:SendMouseButtonEvent(point.X, point.Y, 0, true, game, 0)
+                input:SendMouseButtonEvent(point.X, point.Y, 0, false, game, 0)
+            end)
+        end
+        local function priceOf(find)
+            local cost = find("ItemCost", "ProductDetailsContainer")
+            local price = cost and numberOf(robloxText(cost)) or nil
+            local realPlus = find("OriginalPrice", "ProductDetailsContainer") ~= nil or find("DiscountSummary") ~= nil
+            if price and settings.Plus and not realPlus and settings.Discount > 0 then
+                return price, plusPrice(price), realPlus
+            end
+            return price, price, realPlus
+        end
+
+        local setRobuxBox
+        local shieldHost
+        local function onBuyTap(sheet)
+            if state.Completed[sheet] then closeSheet(sheet) return end
+            local find = indexOf(sheet)
+            local _, finalPrice = priceOf(find)
+            if not finalPrice or settings.Robux < finalPrice then return end
+            if settings.Charge then
+                settings.Robux = settings.Robux - finalPrice
+                SetSetting("FB_Robux", settings.Robux)
+                if setRobuxBox then setRobuxBox(settings.Robux) end
+            end
+            if not settings.Done then closeSheet(sheet) return end
+            local name = find("ItemName", "ProductDetailsContainer")
+            state.Completed[sheet] = name and robloxText(name) or ""
+            refresh(sheet)
+        end
+        local function takeOver(button, sheet, onTap)
+            local entry = state.Buttons[button]
+            if not entry then
+                entry = {Sheet = sheet, Busy = false}
+                entry.Function = function()
+                    if not settings.On or entry.Busy then return end
+                    entry.Busy = true
+                    entry.Tap(entry.Sheet)
+                    task.delay(0.4, function() entry.Busy = false end)
+                end
+                table.insert(state.Connections, button.Activated:Connect(entry.Function))
+                state.Buttons[button] = entry
+            end
+            entry.Sheet = sheet
+            entry.Tap = onTap
+            if not entry.Shield then
+                -- escudo transparente por cima do botão: o clique nunca chega no botão real
+                local host = shieldHost
+                if not (host and host.Parent) then
+                    host = Instance.new("ScreenGui")
+                    host.Name = "BellaFBShield"
+                    host.IgnoreGuiInset = true
+                    host.ResetOnSpawn = false
+                    host.DisplayOrder = 2147483647
+                    if not pcall(function() host.Parent = CoreGui end) or not host.Parent then
+                        pcall(function() host.Parent = gethui() end)
+                    end
+                    shieldHost = host
+                end
+                local sh = Instance.new("TextButton")
+                sh.Name = "Shield"
+                sh.Text = ""
+                sh.BackgroundTransparency = 1
+                sh.AutoButtonColor = false
+                sh.ZIndex = 10
+                sh.Visible = false
+                sh.Parent = host
+                entry.Shield = sh
+                table.insert(state.Created, sh)
+                table.insert(state.Connections, sh.Activated:Connect(entry.Function))
+                table.insert(state.Connections, RunService.RenderStepped:Connect(function()
+                    local shown = button.Parent ~= nil
+                    local node = button
+                    while shown and node and not node:IsA("LayerCollector") do
+                        if node:IsA("GuiObject") and not node.Visible then shown = false end
+                        node = node.Parent
+                    end
+                    if shown and node and node:IsA("ScreenGui") and not node.Enabled then shown = false end
+                    sh.Visible = shown
+                    if shown then
+                        local off = (node and node:IsA("ScreenGui") and not node.IgnoreGuiInset) and GuiService:GetGuiInset() or Vector2.zero
+                        local a, z = button.AbsolutePosition + off, button.AbsoluteSize
+                        sh.Position = UDim2.fromOffset(a.X, a.Y)
+                        sh.Size = UDim2.fromOffset(z.X, z.Y)
+                    end
+                end))
+            end
+            if silenceRoblox(button, entry.Function) == 0 and type(getconnections) ~= "function" then
+                setInteractable(button, false)
+            end
+        end
+        RunService.Heartbeat:Connect(function()
+            if not settings.On or type(getconnections) ~= "function" then return end
+            for button, entry in pairs(state.Buttons) do
+                if button.Parent then silenceRoblox(button, entry.Function) else state.Buttons[button] = nil end
+            end
+        end)
+        -- bloqueia compras reais enquanto ligado
+        environment.BellaFBState = {Blocking = function() return settings.On end}
+        if type(hookmetamethod) == "function" and type(getnamecallmethod) == "function" and not environment.BellaFBHooked then
+            environment.BellaFBHooked = true
+            local wrap = type(newcclosure) == "function" and newcclosure or function(fn) return fn end
+            local originalNamecall
+            originalNamecall = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+                local hs = environment.BellaFBState
+                if hs and hs.Blocking() and self == MarketplaceService then
+                    local method = getnamecallmethod()
+                    if method:match("^Perform") or method:match("^PromptNative") then return nil end
+                end
+                return originalNamecall(self, ...)
+            end))
+        end
+
+        local function setAmount(label, value, prefix)
+            if not label then return end
+            label.Text = swapNumber(label.Text, value) or ((prefix or "") .. robux(value))
+        end
+        local function fillBreakdown(breakdown, price, finalPrice)
+            setAmount(labelIn(breakdown, "SubtotalRow", "Amount"), price)
+            setAmount(labelIn(breakdown, "DiscountRow_1", "Amount"), price - finalPrice, "- ")
+            setAmount(labelIn(breakdown, "TotalRow", "Amount"), finalPrice)
+            local subtotal = labelIn(breakdown, "SubtotalRow", "Label")
+            local benefit = labelIn(breakdown, "DiscountRow_1", "Label")
+            local total = labelIn(breakdown, "TotalRow", "Label")
+            if subtotal then subtotal.Text = say("Subtotal") end
+            if benefit then
+                local percent = tostring(settings.Discount)
+                benefit.Text = fill(say("PlusBenefit"), {percent = percent}, percent)
+            end
+            if total then total.Text = say("Total") end
+        end
+        local function addSummary(column, price, finalPrice)
+            local summary = oursIn(column, "DiscountSummary")
+            if not summary then
+                summary = place(piece("Summary"):Clone(), column, 2)
+                local header, savings, chevron
+                for _, item in ipairs(summary:GetDescendants()) do
+                    if item.Name == "Header" and item:IsA("GuiButton") then header = item end
+                    if item.Name == "SavingsItem" then savings = item end
+                    if item.Name == "Icon" and item.Parent and item.Parent.Name == "CollapseIcon" then chevron = item end
+                end
+                if header and savings then
+                    local open = nil
+                    table.insert(state.Connections, header.Activated:Connect(function()
+                        if open then
+                            open:Destroy()
+                            open = nil
+                        else
+                            open = piece("Breakdown"):Clone()
+                            open.LayoutOrder = 2
+                            open.Size = UDim2.new(1, 0, 0, 0)
+                            open.AutomaticSize = Enum.AutomaticSize.Y
+                            fillBreakdown(open, summary:GetAttribute("LyraPrice") or price, summary:GetAttribute("LyraFinal") or finalPrice)
+                            open.Parent = savings
+                        end
+                        if chevron then
+                            TweenService:Create(chevron, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Rotation = open and -180 or 0}):Play()
+                        end
+                    end))
+                end
+            end
+            summary:SetAttribute("LyraPrice", price)
+            summary:SetAttribute("LyraFinal", finalPrice)
+            local title = labelIn(summary, "Header", "Title")
+            if title then
+                if not copied.Summary then
+                    title.AutomaticSize = Enum.AutomaticSize.None
+                    title.Size = UDim2.new(1, -72, 0, 20)
+                    title.TextXAlignment = Enum.TextXAlignment.Left
+                    title.TextSize = 14
+                    title.TextColor3 = Color3.fromRGB(247, 247, 248)
+                    title.BackgroundTransparency = 1
+                end
+                local saving = ROBUX_GLYPH .. " " .. withSeparator(price - finalPrice)
+                title.Text = fill(say("PlusSave"), {robux = saving}, saving)
+            end
+            for _, item in ipairs(summary:GetDescendants()) do
+                if item.Name == "Content" and item.Parent and item.Parent.Name == "SavingsItem" then fillBreakdown(item, price, finalPrice) end
+            end
+        end
+        local function plusColumn(container)
+            local details = container:FindFirstChild("Details")
+            if not details or state.Wrappers[details] then return oursIn(container, "Details") end
+            if details:FindFirstChild("Details") then return details end
+            local wrapper = place(piece("Column"):Clone(), container, details.LayoutOrder, true)
+            table.insert(state.Moved, {Item = details, Parent = container, Order = details.LayoutOrder})
+            details.LayoutOrder = 1
+            details.Parent = wrapper
+            return wrapper
+        end
+        local function applyPlus(sheet, find, cost, price, finalPrice)
+            local banner = find("BlackbirdUpsellBanner", "Actions")
+            if banner then watch(banner, "Visible", sheet) setVisible(banner, false) end
+            local original = robloxText(cost)
+            setText(cost, swapNumber(original, finalPrice) or robux(finalPrice), true)
+            local row = cost.Parent
+            local oldPrice = oursIn(row, "OriginalPrice") or place(piece("OriginalPrice"):Clone(), row, 2)
+            oldPrice.Text = "<s>" .. (swapNumber(original, price) or robux(price)) .. "</s>"
+            local container = find("ProductDetailsContainer")
+            local column = container and plusColumn(container)
+            if column then addSummary(column, price, finalPrice) end
+        end
+        -- protege TODOS os botões da janela (menos fechar), qualquer que seja o nome
+        local function shieldAll(sheet)
+            for _, b in ipairs(sheet:GetDescendants()) do
+                if b:IsA("GuiButton") and not isOurs(b) and b.Name ~= "CloseAffordance"
+                    and not b:FindFirstAncestor("CloseAffordance") and not b:FindFirstAncestor("ModalHeader")
+                    and not b:FindFirstAncestor("DiscountSummary") and not b:FindFirstAncestor("UpsellSuggestions") then
+                    takeOver(b, sheet, onBuyTap)
+                end
+            end
+        end
+        local function showCompleted(sheet, find)
+            local modal = find("ModalHeader")
+            if modal then
+                watch(modal, "Visible", sheet)
+                setVisible(modal, false)
+                local title = oursIn(modal.Parent, "Title") or place(piece("DoneTitle"):Clone(), modal.Parent)
+                title.Text = say("Done")
+            end
+            local container = find("SheetContentContainer")
+            if container then
+                watch(container, "Visible", sheet)
+                setVisible(container, false)
+                local body = oursIn(container.Parent, "Body") or place(piece("DoneBody"):Clone(), container.Parent)
+                local message = body:FindFirstChild("Message")
+                if message then
+                    local name = state.Completed[sheet]
+                    message.Text = fill(say("DoneMessage"), {item = name}, name)
+                end
+            end
+            for _, name in ipairs({"DisclosureTerms", "BlackbirdUpsellBanner"}) do
+                local item = find(name, "Actions")
+                if item then watch(item, "Visible", sheet) setVisible(item, false) end
+            end
+            local buy = find("BuyButton", "Actions") or find("BuyAndPlusRow", "Actions")
+            if buy then
+                local label = buttonLabel(buy)
+                if label then
+                    watch(label, "Text", sheet)
+                    robloxText(label)
+                    setText(label, say("OK"), false)
+                end
+                takeOver(buy, sheet, onBuyTap)
+            end
+            shieldAll(sheet)
+        end
+        local function update(sheet)
+            local find = indexOf(sheet)
+            local balance = find("RobuxPrice", "ModalHeader")
+            if not balance then learnCompleted(sheet) return end
+            if state.Completed[sheet] then showCompleted(sheet, find) return end
+            local title = find("RobuxAmount", "ModalHeader")
+            local cost = find("ItemCost", "ProductDetailsContainer")
+            local name = find("ItemName", "ProductDetailsContainer")
+            local upsell = find("UpsellSuggestions", "SheetContentContainer")
+            local disclosure = find("DisclosureTerms", "Actions")
+            if name then lastItemName = robloxText(name) end
+            watch(balance, "Text", sheet)
+            local realBalance = robloxText(balance)
+            learnGrouping(realBalance)
+            setText(balance, swapNumber(realBalance, settings.Robux) or robux(settings.Robux), true)
+            if cost then learnGrouping(robloxText(cost)) end
+            local price, finalPrice, realPlus = priceOf(find)
+            if realPlus then learnPieces(find) end
+            local realRobux = numberOf(realBalance)
+            local plainWindow = not upsell and price ~= nil and realRobux ~= nil and realRobux >= price
+            if title and plainWindow then learn("BuyItem", robloxText(title)) end
+            local buyButton = find("BuyButton", "Actions") or find("BuyAndPlusRow", "Actions")
+            local buyLabel = buyButton and buttonLabel(buyButton)
+            if buyLabel then
+                watch(buyLabel, "Text", sheet)
+                local realText = robloxText(buyLabel)
+                if plainWindow then learn("Buy", realText) end
+            end
+            if upsell and finalPrice and settings.Robux >= finalPrice then
+                watch(upsell, "Visible", sheet)
+                setVisible(upsell, false)
+                if disclosure then watch(disclosure, "Visible", sheet) setVisible(disclosure, false) end
+                if title then
+                    watch(title, "Text", sheet)
+                    robloxText(title)
+                    setText(title, say("BuyItem"), false)
+                end
+            end
+            if cost then watch(cost, "Text", sheet) end
+            if cost and price and finalPrice and finalPrice < price then applyPlus(sheet, find, cost, price, finalPrice) end
+            if not finalPrice or settings.Robux >= finalPrice then shieldAll(sheet) end
+        end
+        refresh = function(sheet)
+            if not settings.On or state.Refreshing[sheet] then return end
+            state.Refreshing[sheet] = true
+            local ok, problem = pcall(update, sheet)
+            state.Refreshing[sheet] = nil
+            if not ok then warn("[Bella FakeBuyer] " .. tostring(problem)) end
+        end
+        local function sheetOf(item)
+            if not item:FindFirstAncestor("FoundationOverlay") then return nil end
+            if item.Name == "Sheet" then return item end
+            return item:FindFirstAncestor("Sheet")
+        end
+        local function refreshOpen()
+            local overlay = CoreGui:FindFirstChild("FoundationOverlay")
+            if not overlay then return end
+            for _, item in ipairs(overlay:GetDescendants()) do
+                if item.Name == "Sheet" and item:IsA("GuiObject") then refresh(item) end
+            end
+        end
+        local function undoAll()
+            local old = state
+            state = freshState()
+            for _, connection in ipairs(old.Connections) do pcall(function() connection:Disconnect() end) end
+            for _, connection in ipairs(old.Disabled) do pcall(function() connection:Enable() end) end
+            for _, entry in ipairs(old.Moved) do
+                pcall(function() entry.Item.Parent = entry.Parent entry.Item.LayoutOrder = entry.Order end)
+            end
+            for _, item in ipairs(old.Created) do pcall(function() item:Destroy() end) end
+            for label, text in pairs(old.Original) do
+                if label.Parent and old.Written[label] == label.Text then pcall(function() label.Text = text end) end
+            end
+            for item, visible in pairs(old.Visible) do pcall(function() item.Visible = visible end) end
+            for item, value in pairs(old.Interactable) do pcall(function() item.Interactable = value end) end
+        end
+        local function redo()
+            undoAll()
+            if settings.On then refreshOpen() end
+        end
+        CoreGui.DescendantAdded:Connect(function(item)
+            if not settings.On then return end
+            local sheet = sheetOf(item)
+            if sheet then refresh(sheet) end
+        end)
+
+        -- UI na página Configuration
+        local sep = Instance.new("Frame")
+        sep.Size = UDim2.new(0, 480, 0, 34)
+        sep.BackgroundTransparency = 1
+        sep.Parent = PFX
+        local sl = Instance.new("TextLabel")
+        sl.Size = UDim2.new(0, 90, 0, 14)
+        sl.Position = UDim2.fromOffset(2, 16)
+        sl.BackgroundTransparency = 1
+        sl.Text = "FAKE BUYER"
+        sl.Font = Enum.Font.GothamBold
+        sl.TextSize = 10
+        sl.TextColor3 = Theme.TextSecondary
+        sl.TextXAlignment = Enum.TextXAlignment.Left
+        sl.Parent = sep
+        local sline = Instance.new("Frame")
+        sline.Size = UDim2.new(1, -100, 0, 1)
+        sline.Position = UDim2.fromOffset(100, 23)
+        sline.BackgroundColor3 = Theme.Stroke
+        sline.BorderSizePixel = 0
+        sline.Parent = sep
+        local warnLbl = Instance.new("TextLabel")
+        warnLbl.Size = UDim2.new(0, 480, 0, 22)
+        warnLbl.BackgroundTransparency = 1
+        warnLbl.Text = "⚠ Em Testes: bugs ainda serão resolvidos"
+        warnLbl.Font = Enum.Font.GothamBold
+        warnLbl.TextSize = 12
+        warnLbl.TextColor3 = Color3.fromRGB(255, 190, 70)
+        warnLbl.TextXAlignment = Enum.TextXAlignment.Left
+        warnLbl.Parent = PFX
+
+        local function numRow(label, key, default, lo, hi, onSet)
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(0, 480, 0, 50)
+            row.BackgroundColor3 = Theme.BgCard
+            row.Parent = PFX
+            AddCorner(row, 8)
+            AddStroke(row, Theme.Stroke, 1)
+            local lb = Instance.new("TextLabel")
+            lb.Size = UDim2.new(0, 300, 1, 0)
+            lb.Position = UDim2.fromOffset(14, 0)
+            lb.BackgroundTransparency = 1
+            lb.Text = label
+            lb.Font = Enum.Font.GothamMedium
+            lb.TextSize = 13
+            lb.TextColor3 = Theme.TextPrimary
+            lb.TextXAlignment = Enum.TextXAlignment.Left
+            lb.Parent = row
+            local tb = Instance.new("TextBox")
+            tb.Size = UDim2.fromOffset(130, 30)
+            tb.Position = UDim2.new(1, -144, 0.5, -15)
+            tb.BackgroundColor3 = Theme.BgInput
+            tb.Text = tostring(Setting(key, default))
+            tb.ClearTextOnFocus = false
+            tb.Font = Enum.Font.GothamBold
+            tb.TextSize = 13
+            tb.TextColor3 = Theme.TextPrimary
+            tb.Parent = row
+            AddCorner(tb, 6)
+            tb.FocusLost:Connect(function()
+                local v = math.clamp(math.floor(tonumber(tb.Text) or default), lo, hi)
+                tb.Text = tostring(v)
+                SetSetting(key, v)
+                onSet(v)
+            end)
+            return function(v) tb.Text = tostring(v) end
+        end
+        MKROW(PFX, "Fake Buyer (compra falsa, só visual)", settings.On, function(v)
+            settings.On = v
+            SetSetting("FB_On", v)
+            redo()
+            if v then Notify("Fake Buyer ligado: compras reais ficam bloqueadas") end
+        end)
+        setRobuxBox = numRow("Saldo de Robux mostrado", "FB_Robux", 15041, 0, 999999999, function(v)
+            settings.Robux = v
+            redo()
+        end)
+        MKROW(PFX, "Cobrar do saldo ao comprar", settings.Charge, function(v) settings.Charge = v SetSetting("FB_Charge", v) end)
+        MKROW(PFX, "Roblox Plus (desconto falso) [BETA]", settings.Plus, function(v) settings.Plus = v SetSetting("FB_Plus", v) redo() end)
+        numRow("Desconto Plus (%)", "FB_Discount", 10, 1, 90, function(v) settings.Discount = v redo() end)
+        MKROW(PFX, "Tela \"Compra concluída\"", settings.Done, function(v) settings.Done = v SetSetting("FB_Done", v) end)
+        if settings.On then task.defer(redo) end
+        end)(PFX, MKROW, Setting, SetSetting, Notify, Theme, AddCorner, AddStroke)
     end
 end)(PageFX, CreateToggleRow)
 
