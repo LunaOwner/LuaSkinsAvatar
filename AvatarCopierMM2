@@ -5554,6 +5554,99 @@ end)
     end
 
     ----------------------------------------------------------------
+    -- Skin no lobby/menu: responde ao jogo com a skin do Bella antes do personagem carregar
+    ----------------------------------------------------------------
+    do
+        local G = (typeof(getgenv) == "function" and getgenv()) or _G
+        local Lobby = { Desc = nil, Model = nil }
+        local function current()
+            if RealAvatar.Active and RealAvatar.Description then
+                return RealAvatar.Description, RealAvatar.Model
+            end
+            return Lobby.Desc, Lobby.Model
+        end
+        local function on() return Setting("LobbySkin", false) == true end
+
+        local function install()
+            if G.BellaLobbyHook then
+                G.BellaLobbyHook.current, G.BellaLobbyHook.on = current, on
+                return true
+            end
+            if typeof(hookmetamethod) ~= "function" or typeof(getnamecallmethod) ~= "function" then return false end
+            local wrap = typeof(newcclosure) == "function" and newcclosure or function(f) return f end
+            local st = { current = current, on = on }
+            local old
+            old = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+                local m = getnamecallmethod()
+                if self == Players and (m == "GetHumanoidDescriptionFromUserId" or m == "CreateHumanoidModelFromUserId") and st.on() then
+                    local id = ...
+                    if tonumber(id) == LocalPlayer.UserId then
+                        local ok, res = pcall(function()
+                            local desc, model = st.current()
+                            if m == "GetHumanoidDescriptionFromUserId" then
+                                return desc and desc:Clone()
+                            end
+                            return model and model:Clone()
+                        end)
+                        if ok and res then return res end
+                    end
+                end
+                return old(self, ...)
+            end))
+            G.BellaLobbyHook = st
+            return true
+        end
+
+        -- baixa a skin salva da última vez, para já estar pronta quando o lobby pedir
+        local function prefetch()
+            local name = tostring(Setting("LobbySkinUser", ""))
+            if name == "" then return end
+            local okF, found = FetchPlayerProfile1to1(name)
+            if not okF or type(found) ~= "table" or not found.Description then return end
+            Lobby.Desc = found.Description
+            pcall(function()
+                Lobby.Model = Players:CreateHumanoidModelFromDescription(found.Description, found.RigType)
+            end)
+        end
+
+        -- lembra qual skin está ativa (e esquece quando você restaura o original)
+        task.spawn(function()
+            local wasActive = false
+            while true do
+                task.wait(2)
+                if on() then
+                    if RealAvatar.Active and RealAvatar.Username then
+                        wasActive = true
+                        SetSetting("LobbySkinUser", tostring(RealAvatar.Username))
+                    elseif wasActive then
+                        wasActive = false
+                        Lobby.Desc, Lobby.Model = nil, nil
+                        SetSetting("LobbySkinUser", "")
+                    end
+                end
+            end
+        end)
+
+        MKROW(PFX, "Skin in lobby / menus (before spawn)", on(), function(val)
+            SetSetting("LobbySkin", val)
+            if val then
+                if install() then
+                    task.spawn(prefetch)
+                    Notify("Skin no lobby ativada. Vale ao abrir o próximo jogo ou menu.", false)
+                else
+                    Notify("Seu executor não tem hookmetamethod.", true)
+                end
+            else
+                Notify("Skin no lobby desativada.", false)
+            end
+        end)
+        if on() then
+            install()
+            task.spawn(prefetch)
+        end
+    end
+
+    ----------------------------------------------------------------
     -- Avatar Effects (efeitos oficiais do Roblox no seu personagem)
     ----------------------------------------------------------------
     do
@@ -5588,6 +5681,27 @@ end)
                 for _, v in ipairs(fx) do pcall(function() v:Destroy() end) end
             end)
         end
+
+        local sep = Instance.new("Frame")
+        sep.Size = UDim2.new(0, 480, 0, 34)
+        sep.BackgroundTransparency = 1
+        sep.Parent = PFX
+        local sl = Instance.new("TextLabel")
+        sl.Size = UDim2.new(0, 64, 0, 14)
+        sl.Position = UDim2.fromOffset(2, 16)
+        sl.BackgroundTransparency = 1
+        sl.Text = "EFEITOS"
+        sl.Font = Enum.Font.GothamBold
+        sl.TextSize = 10
+        sl.TextColor3 = Theme.TextSecondary
+        sl.TextXAlignment = Enum.TextXAlignment.Left
+        sl.Parent = sep
+        local sline = Instance.new("Frame")
+        sline.Size = UDim2.new(1, -72, 0, 1)
+        sline.Position = UDim2.fromOffset(72, 23)
+        sline.BackgroundColor3 = Theme.Stroke
+        sline.BorderSizePixel = 0
+        sline.Parent = sep
 
         local row = Instance.new("Frame")
         row.Size = UDim2.new(0, 480, 0, 96)
