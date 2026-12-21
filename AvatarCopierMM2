@@ -6726,15 +6726,19 @@ end)
         sline.BackgroundColor3 = Theme.Stroke
         sline.BorderSizePixel = 0
         sline.Parent = sep
+        local warnBox = Instance.new("Frame")
+        warnBox.Size = UDim2.new(0, 480, 0, 22)
+        warnBox.BackgroundTransparency = 1
+        warnBox.Parent = PFX
         local warnLbl = Instance.new("TextLabel")
-        warnLbl.Size = UDim2.new(0, 480, 0, 22)
+        warnLbl.Size = UDim2.fromScale(1, 1)
         warnLbl.BackgroundTransparency = 1
         warnLbl.Text = "⚠ Em Testes: bugs ainda serão resolvidos"
         warnLbl.Font = Enum.Font.GothamBold
         warnLbl.TextSize = 12
         warnLbl.TextColor3 = Color3.fromRGB(255, 190, 70)
         warnLbl.TextXAlignment = Enum.TextXAlignment.Left
-        warnLbl.Parent = PFX
+        warnLbl.Parent = warnBox
 
         local function numRow(label, key, default, lo, hi, onSet)
             local row = Instance.new("Frame")
