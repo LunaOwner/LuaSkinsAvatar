@@ -13124,8 +13124,14 @@ end)()
     end
 
     -- ---------------- interface ----------------
+    local gap = Instance.new("Frame")
+    gap.Name = "Fz0_gap"
+    gap.Size = UDim2.new(0, 480, 0, 18)
+    gap.BackgroundTransparency = 1
+    gap.Parent = PageFX
+
     local sep = Instance.new("Frame")
-    sep.Name = "ZLangC_sep"
+    sep.Name = "Fz1_Fonte_sep"
     sep.Size = UDim2.new(0, 480, 0, 34)
     sep.BackgroundTransparency = 1
     sep.Parent = PageFX
@@ -13147,7 +13153,7 @@ end)()
     sline.Parent = sep
 
     local card = Instance.new("Frame")
-    card.Name = "ZLangD_card"
+    card.Name = "Fz2_Fonte_card"
     card.Size = UDim2.new(0, 480, 0, 0)
     card.AutomaticSize = Enum.AutomaticSize.Y
     card.BackgroundColor3 = Theme.BgCard
@@ -15534,7 +15540,7 @@ local function ApplyMonoSkin()
 
             do
                 local contCard = Instance.new("Frame")
-                contCard.Name = "Ccontraste_card"
+                contCard.Name = "Fz3_Contraste_card"
                 contCard.Size = UDim2.new(0, 480, 0, 50)
                 contCard.BackgroundColor3 = Theme.BgCard
                 contCard.Parent = PageFX
