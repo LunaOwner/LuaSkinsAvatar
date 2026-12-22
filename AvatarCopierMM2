@@ -16149,6 +16149,425 @@ MM2Btn.MouseButton1Click:Connect(function()
     end)
 end)
 
+-- MM2: sub-abas (MM2 Unlock / MM2 Automations) + Snowflake Farm
+;(function()
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local lp = Players.LocalPlayer
+    local ZERO = Vector3.new(0, 0, 0)
+    local FARM_SIZE = Vector3.new(5, 5, 5)
+
+    -- ---------------- troca de sub-aba ----------------
+    local switch = Instance.new("Frame")
+    switch.Name = "AA0_Sub"
+    switch.Size = UDim2.new(0, 480, 0, 34)
+    switch.BackgroundColor3 = Theme.BgCard
+    switch.Parent = PageMM2
+    AddCorner(switch, 8)
+    AddStroke(switch, Theme.Stroke, 1)
+    local sp = Instance.new("UIPadding")
+    sp.PaddingTop, sp.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+    sp.PaddingLeft, sp.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+    sp.Parent = switch
+    local sl = Instance.new("UIListLayout")
+    sl.FillDirection = Enum.FillDirection.Horizontal
+    sl.Padding = UDim.new(0, 4)
+    sl.SortOrder = Enum.SortOrder.LayoutOrder
+    sl.Parent = switch
+    local function switchBtn(text, order)
+        local b = Instance.new("TextButton")
+        b.LayoutOrder = order
+        b.Size = UDim2.new(0.5, -2, 1, 0)
+        b.Text = text
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 12
+        b.AutoButtonColor = false
+        b.Parent = switch
+        AddCorner(b, 6)
+        return b
+    end
+    local btnUnlock = switchBtn("MM2 Unlock", 1)
+    local btnAuto = switchBtn("MM2 Automations", 2)
+
+    local auto = Instance.new("Frame")
+    auto.Name = "AA2_Auto"
+    auto.Size = UDim2.new(0, 480, 0, 0)
+    auto.AutomaticSize = Enum.AutomaticSize.Y
+    auto.BackgroundTransparency = 1
+    auto.Visible = false
+    auto.Parent = PageMM2
+    local al = Instance.new("UIListLayout")
+    al.Padding = UDim.new(0, 10)
+    al.SortOrder = Enum.SortOrder.LayoutOrder
+    al.Parent = auto
+
+    local function lbl(parent, text, font, size, color, pos, sz)
+        local l = Instance.new("TextLabel")
+        l.BackgroundTransparency = 1
+        l.Text = text
+        l.Font = font
+        l.TextSize = size
+        l.TextColor3 = color
+        l.Position = pos
+        l.Size = sz
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        l.Parent = parent
+        return l
+    end
+
+    -- ---------------- cartão do farm ----------------
+    local card = Instance.new("Frame")
+    card.LayoutOrder = 1
+    card.Size = UDim2.new(0, 480, 0, 160)
+    card.BackgroundColor3 = Theme.BgCard
+    card.Parent = auto
+    AddCorner(card, 12)
+    AddStroke(card, Theme.Accent, 1.2, 0.4)
+    lbl(card, "Snowflake Farm", Enum.Font.GothamBold, 15, Theme.TextPrimary, UDim2.fromOffset(16, 12), UDim2.new(1, -32, 0, 20))
+    local desc = lbl(card, "Voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban.", Enum.Font.Gotham, 11, Theme.TextSecondary, UDim2.fromOffset(16, 34), UDim2.new(1, -32, 0, 30))
+    desc.TextWrapped = true
+    desc.TextYAlignment = Enum.TextYAlignment.Top
+    local statusLbl = lbl(card, "Parado", Enum.Font.GothamMedium, 10, Theme.AccentBright, UDim2.fromOffset(16, 68), UDim2.new(1, -32, 0, 14))
+    lbl(card, "Coletados nesta sessão", Enum.Font.Gotham, 10, Theme.TextSecondary, UDim2.fromOffset(16, 84), UDim2.new(0.7, 0, 0, 14))
+    local countLbl = lbl(card, "0", Enum.Font.GothamBold, 11, Theme.TextPrimary, UDim2.new(0.7, 0, 0, 84), UDim2.new(0.3, -16, 0, 14))
+    countLbl.TextXAlignment = Enum.TextXAlignment.Right
+    local farmBtn = Instance.new("TextButton")
+    farmBtn.Size = UDim2.new(1, -32, 0, 44)
+    farmBtn.Position = UDim2.new(0, 16, 1, -58)
+    farmBtn.Font = Enum.Font.GothamBold
+    farmBtn.TextSize = 14
+    farmBtn.AutoButtonColor = false
+    farmBtn.Parent = card
+    AddCorner(farmBtn, 10)
+
+    -- ---------------- ajustes ----------------
+    local opt = Instance.new("Frame")
+    opt.LayoutOrder = 2
+    opt.Size = UDim2.new(0, 480, 0, 150)
+    opt.BackgroundColor3 = Theme.BgCard
+    opt.Parent = auto
+    AddCorner(opt, 12)
+    AddStroke(opt, Theme.Stroke, 1)
+    lbl(opt, "Ajustes do farm", Enum.Font.GothamBold, 12, Theme.TextPrimary, UDim2.fromOffset(14, 10), UDim2.new(1, -28, 0, 18))
+
+    local speed, limit, resetFull = 100, 40, false
+    local function numBox(y, text, default, lo, hi, onSet)
+        lbl(opt, text, Enum.Font.GothamMedium, 11, Theme.TextPrimary, UDim2.fromOffset(14, y), UDim2.new(1, -110, 0, 28))
+        local box = Instance.new("TextBox")
+        box.Size = UDim2.fromOffset(70, 28)
+        box.Position = UDim2.new(1, -84, 0, y)
+        box.BackgroundColor3 = Theme.BgInput
+        box.Text = tostring(default)
+        box.Font = Enum.Font.GothamBold
+        box.TextSize = 12
+        box.TextColor3 = Theme.TextPrimary
+        box.ClearTextOnFocus = false
+        box.Parent = opt
+        AddCorner(box, 6)
+        AddStroke(box, Theme.Stroke, 1)
+        box.FocusLost:Connect(function()
+            local v = tonumber(box.Text)
+            if v then
+                v = math.floor(math.clamp(v, lo, hi))
+                onSet(v)
+            else
+                v = default
+            end
+            box.Text = tostring(v)
+            default = v
+        end)
+    end
+    numBox(36, "Velocidade do tween (10 a 500)", speed, 10, 500, function(v) speed = v end)
+    lbl(opt, "Resetar com a bolsa cheia", Enum.Font.GothamMedium, 11, Theme.TextPrimary, UDim2.fromOffset(14, 72), UDim2.new(1, -110, 0, 28))
+    local tgRow = Instance.new("Frame")
+    tgRow.Size = UDim2.new(1, 0, 0, 28)
+    tgRow.Position = UDim2.fromOffset(0, 72)
+    tgRow.BackgroundTransparency = 1
+    tgRow.Parent = opt
+    local tg = Instance.new("TextButton")
+    tg.Size = UDim2.fromOffset(70, 28)
+    tg.Position = UDim2.new(1, -84, 0, 0)
+    tg.Font = Enum.Font.GothamBold
+    tg.TextSize = 9
+    tg.AutoButtonColor = false
+    tg.Parent = tgRow
+    AddCorner(tg, 6)
+    local function paintTg()
+        tg.Text = resetFull and "ENABLED" or "DISABLED"
+        tg.BackgroundColor3 = resetFull and Theme.Accent or Theme.BgInput
+        tg.TextColor3 = resetFull and Theme.AccentDark or Theme.TextSecondary
+    end
+    paintTg()
+    tg.MouseButton1Click:Connect(function()
+        resetFull = not resetFull
+        paintTg()
+    end)
+    numBox(108, "Limite da bolsa (1 a 100)", limit, 1, 100, function(v) limit = v end)
+
+    -- ---------------- farm ----------------
+    local farmOn, gen, collected = false, 0, 0
+    local sizes, origCollide = {}, {}
+    local sizeConn, noclipConn
+
+    local function setStatus(t) statusLbl.Text = t end
+    local function setCount() countLbl.Text = tostring(collected) end
+
+    local function sizeCoin(inst)
+        if farmOn and inst.Name == "Coin_Server" and inst:IsA("BasePart") then
+            if sizes[inst] == nil then sizes[inst] = inst.Size end
+            pcall(function() inst.Size = FARM_SIZE end)
+        end
+    end
+    local function setCoinSize(active)
+        if active then
+            for _, i in ipairs(workspace:GetDescendants()) do sizeCoin(i) end
+            if not sizeConn then
+                sizeConn = workspace.DescendantAdded:Connect(function(i)
+                    if farmOn then task.defer(sizeCoin, i) end
+                end)
+            end
+        else
+            if sizeConn then
+                sizeConn:Disconnect()
+                sizeConn = nil
+            end
+            for p, s in pairs(sizes) do
+                if p and p.Parent then pcall(function() p.Size = s end) end
+                sizes[p] = nil
+            end
+        end
+    end
+
+    local function setNoclip(active)
+        if active then
+            if not noclipConn then
+                noclipConn = RunService.Stepped:Connect(function()
+                    local ch = lp.Character
+                    if not farmOn or not ch then return end
+                    for _, p in ipairs(ch:GetDescendants()) do
+                        if p:IsA("BasePart") then
+                            if origCollide[p] == nil then origCollide[p] = p.CanCollide end
+                            p.CanCollide = false
+                        end
+                    end
+                end)
+            end
+        else
+            if noclipConn then
+                noclipConn:Disconnect()
+                noclipConn = nil
+            end
+            for p, v in pairs(origCollide) do
+                if p and p.Parent then p.CanCollide = v end
+                origCollide[p] = nil
+            end
+        end
+    end
+
+    local function coinPart(inst)
+        if inst:IsA("BasePart") then return inst end
+        for _, n in ipairs({ "Hitbox", "Coin", "CoinVisual", "Handle", "Coin_Server" }) do
+            local f = inst:FindFirstChild(n, true)
+            if f and f:IsA("BasePart") then return f end
+        end
+        if inst:IsA("Model") and inst.PrimaryPart then return inst.PrimaryPart end
+        local fb = nil
+        for _, d in ipairs(inst:GetDescendants()) do
+            if d:IsA("BasePart") then
+                if d.CanTouch and d.Transparency < 0.95 then return d end
+                fb = fb or d
+            end
+        end
+        return fb
+    end
+    local function available(obj, part)
+        return obj.Parent ~= nil and obj:IsDescendantOf(workspace) and part.Parent ~= nil and part:IsDescendantOf(workspace)
+    end
+    local function findTargets()
+        local list, seen = {}, {}
+        local ch = lp.Character
+        local rt = ch and ch:FindFirstChild("HumanoidRootPart")
+        local origin = rt and rt.Position or ZERO
+        for _, map in ipairs(workspace:GetChildren()) do
+            local cc = map:FindFirstChild("CoinContainer")
+            if cc then
+                for _, d in ipairs(cc:GetDescendants()) do
+                    if d.Name == "Coin_Server" and not seen[d] then
+                        seen[d] = true
+                        local part = coinPart(d)
+                        if part and available(d, part) and part.CanTouch then
+                            table.insert(list, { Object = d, Part = part, Dist = (part.Position - origin).Magnitude })
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(list, function(a, b) return a.Dist < b.Dist end)
+        return list
+    end
+
+    local function paintBtn()
+        farmBtn.Text = farmOn and "Parar farm" or "Iniciar farm"
+        farmBtn.BackgroundColor3 = farmOn and Theme.Danger or Theme.Accent
+        farmBtn.TextColor3 = farmOn and Theme.TextPrimary or Theme.AccentDark
+    end
+    paintBtn()
+
+    local function stopFarm(note)
+        farmOn = false
+        gen = gen + 1
+        setCoinSize(false)
+        setNoclip(false)
+        local ch = lp.Character
+        local rt = ch and ch:FindFirstChild("HumanoidRootPart")
+        if rt then
+            rt.AssemblyLinearVelocity = ZERO
+            rt.AssemblyAngularVelocity = ZERO
+        end
+        paintBtn()
+        setStatus(note or "Parado")
+    end
+
+    -- tween (TP suave) até o floco; a velocidade pode mudar ao vivo. true = coletou, false = não deu
+    local function moveTo(ch, rt, hm, obj, part, g)
+        local reached = nil
+        local lockedY = rt.Position.Y
+        while farmOn and g == gen do
+            if not ch.Parent or not rt.Parent or not hm.Parent or hm.Health <= 0 then return false end
+            if not available(obj, part) then return true end
+            local dt = RunService.Heartbeat:Wait()
+            if not farmOn or g ~= gen then break end
+            if not available(obj, part) then return true end
+            local target = Vector3.new(part.Position.X, lockedY, part.Position.Z)
+            local cur = rt.Position
+            local delta = target - cur
+            local dist = delta.Magnitude
+            local stepLen = math.clamp(speed, 10, 500) * dt
+            local nextPos = target
+            if dist > stepLen then nextPos = cur + delta.Unit * stepLen end
+            rt.CFrame = CFrame.new(nextPos) * (rt.CFrame - rt.CFrame.Position)
+            rt.AssemblyLinearVelocity = ZERO
+            rt.AssemblyAngularVelocity = ZERO
+            if dist <= stepLen then
+                reached = reached or os.clock()
+                if os.clock() - reached >= 0.25 then return false end
+            else
+                reached = nil
+            end
+        end
+        rt.AssemblyLinearVelocity = ZERO
+        return false
+    end
+
+    local function fullReset(g)
+        setStatus("Bolsa cheia, resetando")
+        task.wait(0.25)
+        if not farmOn or g ~= gen then return end
+        local ch = lp.Character
+        local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+        if hm and hm.Health > 0 then hm.Health = 0 end
+        collected = 0
+        setCount()
+        task.wait(1.5)
+    end
+
+    local function step(g)
+        if resetFull and limit > 0 and collected >= limit then
+            fullReset(g)
+            return
+        end
+        local list = findTargets()
+        if #list == 0 then
+            setStatus("Nenhum floco encontrado")
+            task.wait(0.6)
+            return
+        end
+        setStatus("Voando até os flocos")
+        for _, t in ipairs(list) do
+            if not farmOn or g ~= gen then break end
+            if resetFull and limit > 0 and collected >= limit then
+                fullReset(g)
+                break
+            end
+            local ch = lp.Character
+            local rt = ch and ch:FindFirstChild("HumanoidRootPart")
+            local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+            if ch and rt and hm and hm.Health > 0 and available(t.Object, t.Part) then
+                if moveTo(ch, rt, hm, t.Object, t.Part, g) and farmOn and g == gen then
+                    collected = collected + 1
+                    setCount()
+                end
+            end
+        end
+    end
+
+    local function startFarm()
+        if farmOn then
+            stopFarm("Parado")
+            return
+        end
+        if not IsMM2() then
+            Notify("Entre no Murder Mystery 2 para usar o farm.", true)
+            return
+        end
+        local ch = lp.Character
+        local rt = ch and ch:FindFirstChild("HumanoidRootPart")
+        local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+        if not rt or not hm or hm.Health <= 0 then
+            setStatus("Personagem não está pronto")
+            return
+        end
+        gen = gen + 1
+        local g = gen
+        farmOn = true
+        collected = 0
+        setCount()
+        paintBtn()
+        setNoclip(true)
+        setCoinSize(true)
+        rt.Anchored = false
+        rt.AssemblyLinearVelocity = ZERO
+        setStatus("Farm ligado")
+        task.spawn(function()
+            while farmOn and g == gen do
+                local ok = pcall(step, g)
+                task.wait(ok and 0.1 or 1)
+            end
+        end)
+    end
+    farmBtn.MouseButton1Click:Connect(startFarm)
+
+    -- ---------------- mostra uma sub-aba e esconde a outra ----------------
+    local hidden = {}
+    local function paintSwitch(autoShown)
+        btnUnlock.BackgroundColor3 = autoShown and Theme.BgCard or Theme.Accent
+        btnUnlock.TextColor3 = autoShown and Theme.TextSecondary or Theme.AccentDark
+        btnAuto.BackgroundColor3 = autoShown and Theme.Accent or Theme.BgCard
+        btnAuto.TextColor3 = autoShown and Theme.AccentDark or Theme.TextSecondary
+    end
+    local function showAuto(v)
+        if v then
+            for _, c in ipairs(PageMM2:GetChildren()) do
+                if c:IsA("GuiObject") and c ~= switch and c ~= auto and c.Visible then
+                    hidden[c] = true
+                    c.Visible = false
+                end
+            end
+            auto.Visible = true
+        else
+            auto.Visible = false
+            for c in pairs(hidden) do
+                if c.Parent then c.Visible = true end
+            end
+            table.clear(hidden)
+        end
+        paintSwitch(v)
+    end
+    paintSwitch(false)
+    btnUnlock.MouseButton1Click:Connect(function() if auto.Visible then showAuto(false) end end)
+    btnAuto.MouseButton1Click:Connect(function() if not auto.Visible then showAuto(true) end end)
+end)()
+
 local PageAbout = CreateTab("About", "info")
 
 local AboutHeroCard = Instance.new("Frame")
@@ -17384,6 +17803,25 @@ Acessórios da skin oficial|Official skin accessories|Acessórios da skin oficia
 Ao trocar da skin oficial para uma skin salva ou copiada, o cabelo e os acessórios do seu avatar não ficam mais por cima.|When switching from the official skin to a saved or copied skin, your avatar's hair and accessories no longer stay on top.|Ao trocar da skin oficial para uma skin salva ou copiada, o cabelo e os acessórios do seu avatar não ficam mais por cima.|Al cambiar de la skin oficial a una skin guardada o copiada, el pelo y los accesorios de tu avatar ya no se quedan encima.|При смене официального скина на сохранённый или скопированный волосы и аксессуары вашего аватара больше не остаются сверху.|Saat berganti dari skin resmi ke skin tersimpan atau hasil salinan, rambut dan aksesori avatar Anda tidak lagi tertinggal di atasnya.|Khi đổi từ skin chính thức sang skin đã lưu hoặc đã sao chép, tóc và phụ kiện của avatar bạn không còn bị giữ lại bên trên nữa.|เมื่อสลับจากสกินจริงเป็นสกินที่บันทึกหรือคัดลอก ผมและอุปกรณ์เสริมของอวาตาร์คุณจะไม่ค้างอยู่ด้านบนอีก|Quand vous passez du skin officiel à un skin enregistré ou copié, les cheveux et accessoires de votre avatar ne restent plus par-dessus.|Beim Wechsel vom offiziellen Skin zu einem gespeicherten oder kopierten Skin bleiben Haare und Accessoires deines Avatars nicht mehr oben drauf.|Quando passi dalla skin ufficiale a una skin salvata o copiata, i capelli e gli accessori del tuo avatar non restano più sopra.|Bij het wisselen van de officiële skin naar een opgeslagen of gekopieerde skin blijven het haar en de accessoires van je avatar er niet meer bovenop zitten.|Po zmianie oficjalnego skina na zapisany lub skopiowany włosy i akcesoria twojego awatara nie zostają już na wierzchu.|Resmi skin'den kayıtlı veya kopyalanmış bir skin'e geçerken avatarının saçı ve aksesuarları artık üstte kalmıyor.|Під час переходу з офіційного скіна на збережений або скопійований волосся й аксесуари вашого аватара більше не залишаються зверху.|Apabila bertukar daripada skin rasmi kepada skin tersimpan atau disalin, rambut dan aksesori avatar anda tidak lagi kekal di atas.|Kapag lumipat mula sa opisyal na skin papunta sa naka-save o kinopyang skin, hindi na natitira sa ibabaw ang buhok at accessory ng avatar mo.|عند التبديل من السكن الرسمي إلى سكن محفوظ أو منسوخ، لم يعد شعر الأفاتار وإكسسواراته يبقيان في الأعلى.|आधिकारिक स्किन से सेव या कॉपी की गई स्किन पर जाने पर आपके अवतार के बाल और एक्सेसरी अब ऊपर नहीं रहते।|公式スキンから保存済みまたはコピーしたスキンに切り替えても、アバターの髪とアクセサリーが上に残らなくなりました。|공식 스킨에서 저장했거나 복사한 스킨으로 바꿀 때 아바타의 머리카락과 액세서리가 위에 남지 않습니다.|从官方皮肤切换到已保存或已复制的皮肤时，你头像的头发和配饰不再留在上面。
 Abas no topo|Top tabs|Abas no topo|Pestañas superiores|Верхние вкладки|Tab atas|Tab trên cùng|แท็บด้านบน|Onglets du haut|Obere Tabs|Schede in alto|Tabbladen bovenaan|Karty u góry|Üst sekmeler|Верхні вкладки|Tab atas|Mga tab sa itaas|التبويبات العلوية|ऊपर के टैब|上部タブ|상단 탭|顶部标签页
 No topo do menu lateral: a aba principal (Shop, Configuration, About e as outras) e a aba da espada, que abre o MM2 e o Blade Ball.|At the top of the side menu: the main tab (Shop, Configuration, About and the others) and the sword tab, which opens MM2 and Blade Ball.|No topo do menu lateral: a aba principal (Shop, Configuration, About e as outras) e a aba da espada, que abre o MM2 e o Blade Ball.|Arriba del menú lateral: la pestaña principal (Shop, Configuration, About y las demás) y la pestaña de la espada, que abre MM2 y Blade Ball.|Вверху бокового меню: основная вкладка (Shop, Configuration, About и другие) и вкладка с мечом, которая открывает MM2 и Blade Ball.|Di bagian atas menu samping: tab utama (Shop, Configuration, About, dan lainnya) dan tab pedang yang membuka MM2 dan Blade Ball.|Ở đầu menu bên: tab chính (Shop, Configuration, About và các tab khác) và tab thanh kiếm, mở MM2 và Blade Ball.|ที่ด้านบนของเมนูข้าง: แท็บหลัก (Shop, Configuration, About และอื่นๆ) และแท็บดาบ ซึ่งเปิด MM2 และ Blade Ball|En haut du menu latéral : l'onglet principal (Shop, Configuration, About et les autres) et l'onglet épée, qui ouvre MM2 et Blade Ball.|Oben im Seitenmenü: der Haupt-Tab (Shop, Configuration, About und die anderen) und der Schwert-Tab, der MM2 und Blade Ball öffnet.|In alto nel menu laterale: la scheda principale (Shop, Configuration, About e le altre) e la scheda spada, che apre MM2 e Blade Ball.|Bovenaan het zijmenu: het hoofdtabblad (Shop, Configuration, About en de rest) en het zwaardtabblad, dat MM2 en Blade Ball opent.|Na górze menu bocznego: główna karta (Shop, Configuration, About i pozostałe) oraz karta z mieczem, która otwiera MM2 i Blade Ball.|Yan menünün üstünde: ana sekme (Shop, Configuration, About ve diğerleri) ve MM2 ile Blade Ball'u açan kılıç sekmesi.|Угорі бічного меню: основна вкладка (Shop, Configuration, About та інші) і вкладка з мечем, яка відкриває MM2 і Blade Ball.|Di bahagian atas menu sisi: tab utama (Shop, Configuration, About dan lain-lain) dan tab pedang yang membuka MM2 dan Blade Ball.|Sa itaas ng side menu: ang pangunahing tab (Shop, Configuration, About at iba pa) at ang tab ng espada na nagbubukas ng MM2 at Blade Ball.|أعلى القائمة الجانبية: التبويب الرئيسي (Shop وConfiguration وAbout وغيرها) وتبويب السيف الذي يفتح MM2 وBlade Ball.|साइड मेन्यू के ऊपर: मुख्य टैब (Shop, Configuration, About और बाकी) और तलवार वाला टैब, जो MM2 और Blade Ball खोलता है।|サイドメニューの上部：メインタブ（Shop、Configuration、Aboutなど）と、MM2とBlade Ballを開く剣のタブ。|사이드 메뉴 상단: 메인 탭(Shop, Configuration, About 등)과 MM2 및 Blade Ball을 여는 검 탭.|侧边菜单顶部：主标签页（Shop、Configuration、About 等）和剑标签页，可打开 MM2 和 Blade Ball。
+Snowflake Farm no MM2|Snowflake Farm in MM2|Snowflake Farm no MM2|Snowflake Farm en MM2|Snowflake Farm в MM2|Snowflake Farm di MM2|Snowflake Farm trong MM2|Snowflake Farm ใน MM2|Snowflake Farm dans MM2|Snowflake Farm in MM2|Snowflake Farm in MM2|Snowflake Farm in MM2|Snowflake Farm w MM2|MM2'de Snowflake Farm|Snowflake Farm у MM2|Snowflake Farm dalam MM2|Snowflake Farm sa MM2|Snowflake Farm في MM2|MM2 में Snowflake Farm|MM2のSnowflake Farm|MM2의 Snowflake Farm|MM2中的Snowflake Farm
+Na aba MM2, a sub-aba MM2 Automations tem o Snowflake Farm: voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban. Começa desligado.|In the MM2 tab, the MM2 Automations sub-tab has Snowflake Farm: it flies to each event snowflake and collects it on its own. It interacts with the server, so there is a ban risk. Starts off.|Na aba MM2, a sub-aba MM2 Automations tem o Snowflake Farm: voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban. Começa desligado.|En la pestaña MM2, la sub-pestaña MM2 Automations tiene Snowflake Farm: vuela hasta cada copo del evento y lo recoge solo. Interactúa con el servidor, así que hay riesgo de baneo. Empieza apagado.|На вкладке MM2 в подвкладке MM2 Automations есть Snowflake Farm: он летит к каждой снежинке события и собирает её сам. Работает с сервером, поэтому есть риск бана. По умолчанию выключен.|Di tab MM2, sub-tab MM2 Automations punya Snowflake Farm: terbang ke setiap kepingan salju event dan mengumpulkannya sendiri. Berinteraksi dengan server, jadi ada risiko ban. Mulai dalam keadaan mati.|Trong tab MM2, tab con MM2 Automations có Snowflake Farm: tự bay đến từng bông tuyết của sự kiện và thu thập. Có tương tác với máy chủ nên có nguy cơ bị ban. Mặc định tắt.|ในแท็บ MM2 แท็บย่อย MM2 Automations มี Snowflake Farm: บินไปหาเกล็ดหิมะของอีเวนต์แต่ละอันและเก็บให้เอง ทำงานกับเซิร์ฟเวอร์ จึงมีความเสี่ยงโดนแบน เริ่มต้นปิดอยู่|Dans l'onglet MM2, le sous-onglet MM2 Automations contient Snowflake Farm : il vole jusqu'à chaque flocon de l'événement et le ramasse tout seul. Il interagit avec le serveur, donc il y a un risque de bannissement. Désactivé au départ.|Im MM2-Tab hat der Unter-Tab MM2 Automations den Snowflake Farm: Er fliegt zu jeder Schneeflocke des Events und sammelt sie selbst ein. Er greift auf den Server zu, daher besteht Bann-Risiko. Startet ausgeschaltet.|Nella scheda MM2, la sotto-scheda MM2 Automations ha Snowflake Farm: vola fino a ogni fiocco di neve dell'evento e lo raccoglie da solo. Interagisce con il server, quindi c'è rischio di ban. Parte spento.|In het MM2-tabblad heeft het subtabblad MM2 Automations Snowflake Farm: hij vliegt naar elke sneeuwvlok van het evenement en verzamelt die zelf. Hij communiceert met de server, dus er is kans op een ban. Begint uit.|W karcie MM2 podkarta MM2 Automations zawiera Snowflake Farm: leci do każdego płatka śniegu z wydarzenia i sam go zbiera. Działa na serwerze, więc istnieje ryzyko bana. Domyślnie wyłączony.|MM2 sekmesindeki MM2 Automations alt sekmesinde Snowflake Farm var: etkinliğin her kar tanesine uçar ve kendi başına toplar. Sunucuyla etkileşir, bu yüzden ban riski vardır. Kapalı başlar.|У вкладці MM2 у підвкладці MM2 Automations є Snowflake Farm: він летить до кожної сніжинки події й збирає її сам. Взаємодіє із сервером, тому є ризик бану. Типово вимкнений.|Dalam tab MM2, sub-tab MM2 Automations ada Snowflake Farm: terbang ke setiap kepingan salji acara dan mengumpulnya sendiri. Ia berinteraksi dengan pelayan, jadi ada risiko diharamkan. Bermula dalam keadaan mati.|Sa MM2 tab, ang MM2 Automations sub-tab ay may Snowflake Farm: lumilipad ito sa bawat snowflake ng event at kinokolekta ito nang mag-isa. Nakikipag-ugnayan ito sa server, kaya may panganib ng ban. Nagsisimulang naka-off.|في تبويب MM2، يحتوي التبويب الفرعي MM2 Automations على Snowflake Farm: يطير إلى كل ندفة ثلج في الحدث ويجمعها بنفسه. يتعامل مع السيرفر، لذلك هناك خطر الحظر. يبدأ متوقفًا.|MM2 टैब में, MM2 Automations सब-टैब में Snowflake Farm है: यह इवेंट के हर स्नोफ्लेक तक उड़कर खुद उसे इकट्ठा करता है। यह सर्वर से जुड़ता है, इसलिए बैन का खतरा है। शुरू में बंद रहता है।|MM2タブのMM2 AutomationsサブタブにSnowflake Farmがあります。イベントの雪の結晶へ飛んでいき、自動で集めます。サーバーと通信するためBANのリスクがあります。最初はオフです。|MM2 탭의 MM2 Automations 하위 탭에 Snowflake Farm이 있습니다. 이벤트 눈송이마다 날아가 스스로 모읍니다. 서버와 상호작용하므로 밴 위험이 있습니다. 처음엔 꺼져 있습니다.|在MM2标签页的MM2 Automations子标签页中有Snowflake Farm:自动飞向活动中的每片雪花并收集。它会与服务器交互,因此有被封号的风险。默认关闭。
+Sub-abas no MM2|Sub-tabs in MM2|Sub-abas no MM2|Sub-pestañas en MM2|Подвкладки в MM2|Sub-tab di MM2|Tab con trong MM2|แท็บย่อยใน MM2|Sous-onglets dans MM2|Unter-Tabs in MM2|Sotto-schede in MM2|Subtabbladen in MM2|Podkarty w MM2|MM2'de alt sekmeler|Підвкладки у MM2|Sub-tab dalam MM2|Mga sub-tab sa MM2|تبويبات فرعية في MM2|MM2 में सब-टैब|MM2のサブタブ|MM2 하위 탭|MM2中的子标签页
+A aba MM2 agora tem duas sub-abas no topo: MM2 Unlock (as skins) e MM2 Automations.|The MM2 tab now has two sub-tabs at the top: MM2 Unlock (the skins) and MM2 Automations.|A aba MM2 agora tem duas sub-abas no topo: MM2 Unlock (as skins) e MM2 Automations.|La pestaña MM2 ahora tiene dos sub-pestañas arriba: MM2 Unlock (las skins) y MM2 Automations.|На вкладке MM2 теперь две подвкладки сверху: MM2 Unlock (скины) и MM2 Automations.|Tab MM2 sekarang punya dua sub-tab di atas: MM2 Unlock (skin) dan MM2 Automations.|Tab MM2 giờ có hai tab con ở trên cùng: MM2 Unlock (các skin) và MM2 Automations.|แท็บ MM2 ตอนนี้มีแท็บย่อยสองอันด้านบน: MM2 Unlock (สกิน) และ MM2 Automations|L'onglet MM2 a maintenant deux sous-onglets en haut : MM2 Unlock (les skins) et MM2 Automations.|Der MM2-Tab hat jetzt oben zwei Unter-Tabs: MM2 Unlock (die Skins) und MM2 Automations.|La scheda MM2 ora ha due sotto-schede in alto: MM2 Unlock (le skin) e MM2 Automations.|Het MM2-tabblad heeft nu bovenaan twee subtabbladen: MM2 Unlock (de skins) en MM2 Automations.|Karta MM2 ma teraz u góry dwie podkarty: MM2 Unlock (skiny) i MM2 Automations.|MM2 sekmesinde artık üstte iki alt sekme var: MM2 Unlock (skinler) ve MM2 Automations.|Вкладка MM2 тепер має дві підвкладки вгорі: MM2 Unlock (скіни) і MM2 Automations.|Tab MM2 kini ada dua sub-tab di atas: MM2 Unlock (skin) dan MM2 Automations.|Ang MM2 tab ay may dalawang sub-tab na ngayon sa itaas: MM2 Unlock (ang mga skin) at MM2 Automations.|يحتوي تبويب MM2 الآن على تبويبين فرعيين في الأعلى: MM2 Unlock (السكنات) وMM2 Automations.|MM2 टैब में अब ऊपर दो सब-टैब हैं: MM2 Unlock (स्किन) और MM2 Automations।|MM2タブの上部に2つのサブタブができました。MM2 Unlock(スキン)とMM2 Automationsです。|MM2 탭 상단에 하위 탭이 두 개 생겼습니다: MM2 Unlock(스킨)과 MM2 Automations.|MM2标签页顶部现在有两个子标签页:MM2 Unlock(皮肤)和MM2 Automations。
+Voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban.|Flies to each event snowflake and collects it on its own. It interacts with the server, so there is a ban risk.|Voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban.|Vuela hasta cada copo del evento y lo recoge solo. Interactúa con el servidor, así que hay riesgo de baneo.|Летит к каждой снежинке события и собирает её сам. Работает с сервером, поэтому есть риск бана.|Terbang ke setiap kepingan salju event dan mengumpulkannya sendiri. Berinteraksi dengan server, jadi ada risiko ban.|Tự bay đến từng bông tuyết của sự kiện và thu thập. Có tương tác với máy chủ nên có nguy cơ bị ban.|บินไปหาเกล็ดหิมะของอีเวนต์แต่ละอันและเก็บให้เอง ทำงานกับเซิร์ฟเวอร์ จึงมีความเสี่ยงโดนแบน|Vole jusqu'à chaque flocon de l'événement et le ramasse tout seul. Il interagit avec le serveur, donc il y a un risque de bannissement.|Fliegt zu jeder Schneeflocke des Events und sammelt sie selbst ein. Greift auf den Server zu, daher besteht Bann-Risiko.|Vola fino a ogni fiocco di neve dell'evento e lo raccoglie da solo. Interagisce con il server, quindi c'è rischio di ban.|Vliegt naar elke sneeuwvlok van het evenement en verzamelt die zelf. Communiceert met de server, dus er is kans op een ban.|Leci do każdego płatka śniegu z wydarzenia i sam go zbiera. Działa na serwerze, więc istnieje ryzyko bana.|Etkinliğin her kar tanesine uçar ve kendi başına toplar. Sunucuyla etkileşir, bu yüzden ban riski vardır.|Летить до кожної сніжинки події й збирає її сам. Взаємодіє із сервером, тому є ризик бану.|Terbang ke setiap kepingan salji acara dan mengumpulnya sendiri. Berinteraksi dengan pelayan, jadi ada risiko diharamkan.|Lumilipad sa bawat snowflake ng event at kinokolekta ito nang mag-isa. Nakikipag-ugnayan sa server, kaya may panganib ng ban.|يطير إلى كل ندفة ثلج في الحدث ويجمعها بنفسه. يتعامل مع السيرفر، لذلك هناك خطر الحظر.|इवेंट के हर स्नोफ्लेक तक उड़कर खुद उसे इकट्ठा करता है। यह सर्वर से जुड़ता है, इसलिए बैन का खतरा है।|イベントの雪の結晶へ飛んでいき、自動で集めます。サーバーと通信するためBANのリスクがあります。|이벤트 눈송이마다 날아가 스스로 모읍니다. 서버와 상호작용하므로 밴 위험이 있습니다.|自动飞向活动中的每片雪花并收集。它会与服务器交互,因此有被封号的风险。
+Iniciar farm|Start farm|Iniciar farm|Iniciar farm|Запустить фарм|Mulai farm|Bắt đầu farm|เริ่มฟาร์ม|Lancer le farm|Farm starten|Avvia farm|Farm starten|Uruchom farm|Farmı başlat|Запустити фарм|Mulakan farm|Simulan ang farm|بدء الفارم|फ़ार्म शुरू करें|ファーム開始|파밍 시작|开始刷取
+Parar farm|Stop farm|Parar farm|Detener farm|Остановить фарм|Hentikan farm|Dừng farm|หยุดฟาร์ม|Arrêter le farm|Farm stoppen|Ferma farm|Farm stoppen|Zatrzymaj farm|Farmı durdur|Зупинити фарм|Hentikan farm|Ihinto ang farm|إيقاف الفارم|फ़ार्म रोकें|ファーム停止|파밍 중지|停止刷取
+Parado|Stopped|Parado|Detenido|Остановлено|Berhenti|Đã dừng|หยุดอยู่|Arrêté|Gestoppt|Fermo|Gestopt|Zatrzymano|Durduruldu|Зупинено|Dihentikan|Nakahinto|متوقف|रुका हुआ|停止中|중지됨|已停止
+Farm ligado|Farm on|Farm ligado|Farm activado|Фарм включён|Farm aktif|Farm đang bật|ฟาร์มทำงานอยู่|Farm activé|Farm an|Farm attivo|Farm aan|Farm włączony|Farm açık|Фарм увімкнено|Farm hidup|Naka-on ang farm|الفارم يعمل|फ़ार्म चालू है|ファーム実行中|파밍 켜짐|刷取已开启
+Nenhum floco encontrado|No snowflakes found|Nenhum floco encontrado|No se encontraron copos|Снежинки не найдены|Tidak ada kepingan salju|Không tìm thấy bông tuyết|ไม่พบเกล็ดหิมะ|Aucun flocon trouvé|Keine Schneeflocken gefunden|Nessun fiocco trovato|Geen sneeuwvlokken gevonden|Nie znaleziono płatków|Kar tanesi bulunamadı|Сніжинок не знайдено|Tiada kepingan salji ditemui|Walang nahanap na snowflake|لم يتم العثور على ندفات ثلج|कोई स्नोफ्लेक नहीं मिला|雪の結晶が見つかりません|눈송이를 찾을 수 없음|未找到雪花
+Voando até os flocos|Flying to the snowflakes|Voando até os flocos|Volando hacia los copos|Лечу к снежинкам|Terbang ke kepingan salju|Đang bay đến các bông tuyết|กำลังบินไปหาเกล็ดหิมะ|Vol vers les flocons|Flug zu den Schneeflocken|Volo verso i fiocchi|Vliegt naar de sneeuwvlokken|Lecę do płatków|Kar tanelerine uçuyor|Лечу до сніжинок|Terbang ke kepingan salji|Lumilipad sa mga snowflake|الطيران إلى ندفات الثلج|स्नोफ्लेक की ओर उड़ रहा है|雪の結晶へ飛行中|눈송이로 비행 중|正在飞向雪花
+Bolsa cheia, resetando|Bag full, resetting|Bolsa cheia, resetando|Bolsa llena, reiniciando|Сумка полна, сброс|Tas penuh, mereset|Túi đầy, đang reset|กระเป๋าเต็ม กำลังรีเซ็ต|Sac plein, réinitialisation|Beutel voll, Reset|Borsa piena, reset|Tas vol, resetten|Torba pełna, resetuję|Çanta dolu, sıfırlanıyor|Сумка повна, скидання|Beg penuh, menetap semula|Puno ang bag, nagre-reset|الحقيبة ممتلئة، جارٍ إعادة الضبط|बैग भर गया, रीसेट हो रहा है|バッグが満杯、リセット中|가방이 가득 참, 리셋 중|背包已满,正在重置
+Personagem não está pronto|Character is not ready|Personagem não está pronto|El personaje no está listo|Персонаж не готов|Karakter belum siap|Nhân vật chưa sẵn sàng|ตัวละครยังไม่พร้อม|Le personnage n'est pas prêt|Figur ist nicht bereit|Il personaggio non è pronto|Personage is niet klaar|Postać nie jest gotowa|Karakter hazır değil|Персонаж не готовий|Watak belum sedia|Hindi pa handa ang karakter|الشخصية غير جاهزة|कैरेक्टर तैयार नहीं है|キャラクターの準備ができていません|캐릭터가 준비되지 않음|角色尚未就绪
+Coletados nesta sessão|Collected this session|Coletados nesta sessão|Recogidos en esta sesión|Собрано за сессию|Terkumpul sesi ini|Đã thu thập phiên này|เก็บได้ในเซสชันนี้|Ramassés cette session|In dieser Sitzung gesammelt|Raccolti in questa sessione|Verzameld deze sessie|Zebrano w tej sesji|Bu oturumda toplanan|Зібрано за сесію|Dikumpul sesi ini|Nakolekta ngayong session|المجموع في هذه الجلسة|इस सत्र में इकट्ठा|このセッションの収集数|이번 세션 수집|本次已收集
+Ajustes do farm|Farm settings|Ajustes do farm|Ajustes del farm|Настройки фарма|Pengaturan farm|Cài đặt farm|การตั้งค่าฟาร์ม|Réglages du farm|Farm-Einstellungen|Impostazioni farm|Farm-instellingen|Ustawienia farmy|Farm ayarları|Налаштування фарму|Tetapan farm|Mga setting ng farm|إعدادات الفارم|फ़ार्म सेटिंग्स|ファーム設定|파밍 설정|刷取设置
+Velocidade do tween (10 a 500)|Tween speed (10 to 500)|Velocidade do tween (10 a 500)|Velocidad del tween (10 a 500)|Скорость твина (от 10 до 500)|Kecepatan tween (10 sampai 500)|Tốc độ tween (10 đến 500)|ความเร็วทวีน (10 ถึง 500)|Vitesse du tween (10 à 500)|Tween-Geschwindigkeit (10 bis 500)|Velocità del tween (da 10 a 500)|Tween-snelheid (10 tot 500)|Prędkość tweena (10 do 500)|Tween hızı (10 ile 500)|Швидкість твіну (від 10 до 500)|Kelajuan tween (10 hingga 500)|Bilis ng tween (10 hanggang 500)|سرعة التوين (من 10 إلى 500)|ट्वीन की गति (10 से 500)|トゥイーン速度(10〜500)|트윈 속도 (10~500)|补间速度(10到500)
+Resetar com a bolsa cheia|Reset when bag is full|Resetar com a bolsa cheia|Reiniciar con la bolsa llena|Сброс при полной сумке|Reset saat tas penuh|Reset khi túi đầy|รีเซ็ตเมื่อกระเป๋าเต็ม|Réinitialiser quand le sac est plein|Reset bei vollem Beutel|Reset a borsa piena|Resetten bij volle tas|Resetuj przy pełnej torbie|Çanta dolunca sıfırla|Скидання при повній сумці|Tetap semula bila beg penuh|I-reset kapag puno ang bag|إعادة الضبط عند امتلاء الحقيبة|बैग भरने पर रीसेट|バッグ満杯でリセット|가방이 가득 차면 리셋|背包满时重置
+Limite da bolsa (1 a 100)|Bag limit (1 to 100)|Limite da bolsa (1 a 100)|Límite de la bolsa (1 a 100)|Лимит сумки (от 1 до 100)|Batas tas (1 sampai 100)|Giới hạn túi (1 đến 100)|ขีดจำกัดกระเป๋า (1 ถึง 100)|Limite du sac (1 à 100)|Beutel-Limit (1 bis 100)|Limite della borsa (da 1 a 100)|Tasllimiet (1 tot 100)|Limit torby (1 do 100)|Çanta sınırı (1 ile 100)|Ліміт сумки (від 1 до 100)|Had beg (1 hingga 100)|Limitasyon ng bag (1 hanggang 100)|حد الحقيبة (من 1 إلى 100)|बैग सीमा (1 से 100)|バッグ上限(1〜100)|가방 한도 (1~100)|背包上限(1到100)
+Entre no Murder Mystery 2 para usar o farm.|Join Murder Mystery 2 to use the farm.|Entre no Murder Mystery 2 para usar o farm.|Entra en Murder Mystery 2 para usar el farm.|Зайдите в Murder Mystery 2, чтобы использовать фарм.|Masuk ke Murder Mystery 2 untuk memakai farm.|Vào Murder Mystery 2 để dùng farm.|เข้า Murder Mystery 2 เพื่อใช้ฟาร์ม|Entrez dans Murder Mystery 2 pour utiliser le farm.|Betritt Murder Mystery 2, um den Farm zu nutzen.|Entra in Murder Mystery 2 per usare il farm.|Ga naar Murder Mystery 2 om de farm te gebruiken.|Wejdź do Murder Mystery 2, aby użyć farmy.|Farmı kullanmak için Murder Mystery 2'ye gir.|Зайдіть у Murder Mystery 2, щоб використовувати фарм.|Masuk ke Murder Mystery 2 untuk guna farm.|Pumasok sa Murder Mystery 2 para magamit ang farm.|ادخل Murder Mystery 2 لاستخدام الفارم.|फ़ार्म इस्तेमाल करने के लिए Murder Mystery 2 में जाएँ।|ファームを使うにはMurder Mystery 2に入ってください。|파밍을 쓰려면 Murder Mystery 2에 들어가세요.|进入Murder Mystery 2才能使用刷取。
 Tela de boas-vindas|Welcome screen|Tela de boas-vindas|Pantalla de bienvenida|Приветственный экран|Layar sambutan|Màn hình chào mừng|หน้าต้อนรับ|Écran d'accueil|Willkommensbildschirm|Schermata di benvenuto|Welkomstscherm|Ekran powitalny|Karşılama ekranı|Привітальний екран|Skrin alu-aluan|Welcome screen|شاشة الترحيب|स्वागत स्क्रीन|ウェルカム画面|환영 화면|欢迎界面
 Banner no topo da aba Novidades com atalhos rápidos. Traduz junto com o resto, sem internet.|Banner at the top of the What's new tab with quick shortcuts. Translates with everything else, no internet needed.|Banner no topo da aba Novidades com atalhos rápidos. Traduz junto com o resto, sem internet.|Banner en la parte superior de la pestaña Novedades con accesos rápidos. Se traduce con todo lo demás, sin internet.|Баннер вверху вкладки «Что нового» с быстрыми переходами. Переводится вместе со всем остальным, без интернета.|Banner di atas tab Yang baru dengan pintasan cepat. Ikut diterjemahkan tanpa internet.|Biểu ngữ ở đầu tab Có gì mới kèm lối tắt nhanh. Được dịch cùng mọi thứ khác, không cần internet.|แบนเนอร์ด้านบนแท็บมีอะไรใหม่พร้อมทางลัด แปลพร้อมส่วนอื่นโดยไม่ต้องใช้อินเทอร์เน็ต|Bannière en haut de l'onglet Nouveautés avec des raccourcis rapides. Traduite comme le reste, sans internet.|Banner oben im Tab Neuigkeiten mit Schnellzugriff. Wird wie alles andere ohne Internet übersetzt.|Banner in cima alla scheda Novità con scorciatoie rapide. Si traduce come il resto, senza internet.|Banner bovenaan het tabblad Nieuw met snelkoppelingen. Wordt net als de rest zonder internet vertaald.|Baner na górze karty Nowości z szybkimi skrótami. Tłumaczy się jak reszta, bez internetu.|Yenilikler sekmesinin üstünde hızlı kısayollu bir afiş. Diğer her şey gibi internetsiz çevrilir.|Банер угорі вкладки «Що нового» зі швидкими переходами. Перекладається разом з усім іншим, без інтернету.|Sepanduk di atas tab Apa yang baharu dengan pintasan pantas. Diterjemah bersama yang lain tanpa internet.|Banner sa itaas ng tab na Mga Bago na may mabilis na shortcut. Naisasalin kasama ng iba, walang internet.|شريط ترحيب في أعلى تبويب الجديد مع اختصارات سريعة. يُترجم مع كل شيء بدون إنترنت.|नया क्या है टैब के ऊपर त्वरित शॉर्टकट वाला बैनर। बाकी सब के साथ बिना इंटरनेट अनुवादित होता है।|新着情報タブの上部にクイックショートカット付きバナー。他と同じくネット不要で翻訳されます。|새 소식 탭 상단에 빠른 바로가기가 있는 배너. 나머지와 함께 인터넷 없이 번역됩니다.|新内容标签页顶部的横幅，带快捷入口。与其他内容一样无需联网即可翻译。
 FAKE BUYER|FAKE BUYER|COMPRADOR FALSO|COMPRADOR FALSO|ФЕЙКОВЫЙ ПОКУПАТЕЛЬ|PEMBELI PALSU|NGƯỜI MUA GIẢ|ผู้ซื้อปลอม|ACHETEUR FACTICE|FAKE-KÄUFER|ACQUIRENTE FINTO|NEPKOPER|FAŁSZYWY KUPUJĄCY|SAHTE ALICI|ФЕЙКОВИЙ ПОКУПЕЦЬ|PEMBELI PALSU|PEKENG MAMIMILI|مشترٍ وهمي|नकली खरीदार|フェイクバイヤー|가짜 구매자|虚拟买家
@@ -18800,6 +19238,8 @@ end)()
     }
     -- { tipo, título, detalhe, aba, texto para achar a opção }
     local ITEMS = {
+        { "new", "Snowflake Farm no MM2", "Na aba MM2, a sub-aba MM2 Automations tem o Snowflake Farm: voa até cada floco do evento e coleta sozinho. Mexe com o servidor, então há risco de ban. Começa desligado.", "MM2", nil },
+        { "better", "Sub-abas no MM2", "A aba MM2 agora tem duas sub-abas no topo: MM2 Unlock (as skins) e MM2 Automations.", "MM2", nil },
         { "new", "Abas no topo", "No topo do menu lateral: a aba principal (Shop, Configuration, About e as outras) e a aba da espada, que abre o MM2 e o Blade Ball.", nil, nil },
         { "new", "Aba Blade Ball", "Nova aba com o botão Unlock All: libera todas as espadas, explosões e emotes do Blade Ball de uma vez, só visual no seu lado.", "Blade Ball", nil },
         { "fixed", "Acessórios da skin oficial", "Ao trocar da skin oficial para uma skin salva ou copiada, o cabelo e os acessórios do seu avatar não ficam mais por cima.", nil, nil },
